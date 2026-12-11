@@ -99,14 +99,21 @@ public class MainActivity extends Activity {
             {"مرسى مطروح", "31.3543", "27.2373"},
     };
 
-    private static final int BG = 0xFFFFFFFF;
-    private static final int LINE = 0xFFE9E4D8;
-    private static final int CARD = 0xFFFFFFFF;
-    private static final int INK = 0xFF1C1B19;
-    private static final int MUTED = 0xFF7A7469;
-    private static final int ACCENT = 0xFF0E6B4F;
-    private static final int GOLD = 0xFF9C7B33;
-    private static final int STROKE = 0xFFE6DFD0;
+    // One set of names, two sets of values: the day palette the reader knows, and a night palette
+    // for a dark room. The printed plate itself is never touched; see applyTheme().
+    private int BG = 0xFFFFFFFF;
+    private int LINE = 0xFFE9E4D8;
+    private int CARD = 0xFFFFFFFF;
+    private int INK = 0xFF1C1B19;
+    private int MUTED = 0xFF7A7469;
+    private int ACCENT = 0xFF0E6B4F;
+    private int GOLD = 0xFF9C7B33;
+    private int STROKE = 0xFFE6DFD0;
+    private int BAR = 0xF7FFFFFF;      // the bars above and below the page
+    private int CHIP = 0xFFF3EDE0;     // buttons and badges
+    private int FIELD = 0xFFF7F3E9;    // the search field
+    private int RULE = 0x14000000;     // hairlines inside cards
+    private boolean night = false;
 
     private static final String PAGE_NOTE =
             "الصفحات ٦٠٤ زي مصحف المدينة (تقسيم الصفحات من بيانات تنزيل)، "
@@ -154,6 +161,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         prefs = getSharedPreferences("quran", MODE_PRIVATE);
+        applyTheme();
         loadPlace();
         tafsir = new TafsirStore(this);
         scale = prefs.getFloat("scale", 1f);
@@ -197,7 +205,7 @@ public class MainActivity extends Activity {
         HorizontalScrollView tabScroll = new HorizontalScrollView(this);
         tabScroll.setHorizontalScrollBarEnabled(false);
         tabScroll.setBackground(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{
-                new android.graphics.drawable.ColorDrawable(0xFFFFFFFF),
+                new android.graphics.drawable.ColorDrawable(BAR),
                 new android.graphics.drawable.ColorDrawable(LINE)}) {
             @Override public void setBounds(int l, int t, int r, int b) {
                 super.setBounds(l, t, r, b);
@@ -274,6 +282,29 @@ public class MainActivity extends Activity {
                 }
             }
         }).start();
+    }
+
+    /**
+     * Day or night, following the phone by default with a manual override in the sources screen.
+     * The page image is drawn exactly as printed in both: night darkens the chrome and the surface
+     * around the plate, and nothing is inverted, tinted or recoloured.
+     */
+    private void applyTheme() {
+        String mode = prefs.getString("theme", "auto");
+        if ("night".equals(mode)) night = true;
+        else if ("day".equals(mode)) night = false;
+        else night = (getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        if (night) {
+            BG = 0xFF131110; CARD = 0xFF1C1917; INK = 0xFFEDE7DA; MUTED = 0xFFA09889;
+            ACCENT = 0xFF5FB894; GOLD = 0xFFC9A24A; STROKE = 0xFF332E27; LINE = 0xFF2B2721;
+            BAR = 0xF214110F; CHIP = 0xFF262119; FIELD = 0xFF1E1A16; RULE = 0x22FFFFFF;
+        } else {
+            BG = 0xFFFFFFFF; CARD = 0xFFFFFFFF; INK = 0xFF1C1B19; MUTED = 0xFF7A7469;
+            ACCENT = 0xFF0E6B4F; GOLD = 0xFF9C7B33; STROKE = 0xFFE6DFD0; LINE = 0xFFE9E4D8;
+            BAR = 0xF7FFFFFF; CHIP = 0xFFF3EDE0; FIELD = 0xFFF7F3E9; RULE = 0x14000000;
+        }
     }
 
     private void setContent(View v) {
@@ -355,13 +386,19 @@ public class MainActivity extends Activity {
         return false;
     }
 
-    private void showTab(int i) {
-        if (data == null) return;
-        tab = i;
+    /** The tab bar shows which of the four screens is underneath, index and sources included. */
+    private void highlightTab(int i) {
         for (int k = 0; k < tabs.length; k++) {
+            if (tabs[k] == null) continue;
             tabs[k].setTextColor(k == i ? ACCENT : MUTED);
             tabs[k].setTypeface(k == i ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
         }
+    }
+
+    private void showTab(int i) {
+        if (data == null) return;
+        tab = i;
+        highlightTab(i);
         content.removeAllViews();
         stopTicking();
         if (i == 0) buildRead();
@@ -389,6 +426,7 @@ public class MainActivity extends Activity {
         if (data == null) return;
         screen = SCREEN_INDEX;
         headerAllowed = true;
+        highlightTab(0);
         indexMode = mode;
 
         LinearLayout wrap = new LinearLayout(this);
@@ -408,7 +446,7 @@ public class MainActivity extends Activity {
         search.setText(indexQuery);
         search.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         search.setTextColor(INK);
-        search.setBackground(rounded(0xFFF7F3E9, STROKE, 14));
+        search.setBackground(rounded(FIELD, STROKE, 14));
         search.setPadding(dp(12), dp(8), dp(12), dp(8));
         search.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
         search.setOnEditorActionListener((v, actionId, ev) -> {
@@ -515,13 +553,18 @@ public class MainActivity extends Activity {
         }
 
         ListView lv = listOf(new CardAdapter(rows, true));
+        // the list stops above the sources bar and keeps its own bottom padding blank
+        lv.setClipToPadding(true);
         lv.setOnItemClickListener((pa, v, pos, id) -> showPage(target.get(pos)));
         wrap.addView(lv, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         Button about = navButton("عن التطبيق والمصادر");
         about.setOnClickListener(v -> buildAbout());
-        wrap.addView(about);
+        LinearLayout.LayoutParams aboutLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        aboutLp.setMargins(0, dp(10), 0, dp(8));
+        wrap.addView(about, aboutLp);
         setContent(wrap);
         showBars(true);
     }
@@ -564,6 +607,7 @@ public class MainActivity extends Activity {
     public void buildAbout() {
         screen = SCREEN_ABOUT;
         headerAllowed = true;
+        highlightTab(0);
         ScrollView sv = new ScrollView(this);
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -606,6 +650,38 @@ public class MainActivity extends Activity {
         sizeRow.addView(bigger);
         col.addView(sizeRow);
 
+        LinearLayout themeRow = new LinearLayout(this);
+        themeRow.setOrientation(LinearLayout.HORIZONTAL);
+        themeRow.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        themeRow.setGravity(Gravity.CENTER_VERTICAL);
+        themeRow.setPadding(0, dp(10), 0, 0);
+        TextView themeTitle = new TextView(this);
+        themeTitle.setText("المظهر");
+        themeTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        themeTitle.setTextColor(INK);
+        themeRow.addView(themeTitle, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        final String[] modes = {"auto", "day", "night"};
+        final String[] modeLabels = {"تلقائي", "نهاري", "ليلي"};
+        String current = prefs.getString("theme", "auto");
+        for (int m = 0; m < modes.length; m++) {
+            final String mode = modes[m];
+            Button b = sizeButton(modeLabels[m]);
+            boolean on = mode.equals(current);
+            b.setTextColor(on ? (night ? 0xFF131110 : 0xFFFFFFFF) : ACCENT);
+            b.setBackground(rounded(on ? ACCENT : CHIP, on ? ACCENT : STROKE, 14));
+            b.setOnClickListener(v -> {
+                prefs.edit().putString("theme", mode).apply();
+                applyTheme();
+                buildAbout();
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.setMargins(dp(4), 0, 0, 0);
+            themeRow.addView(b, lp);
+        }
+        col.addView(themeRow);
+
         TextView h = new TextView(this);
         h.setText("المصادر والتراخيص");
         h.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
@@ -642,7 +718,7 @@ public class MainActivity extends Activity {
                 link.setText("tafsir.net · creativecommons.org/licenses/by/4.0");
                 link.setTextDirection(View.TEXT_DIRECTION_LTR);
                 link.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-                link.setTextColor(0xFF1F6F52);
+                link.setTextColor(ACCENT);
                 link.setAutoLinkMask(android.text.util.Linkify.WEB_URLS);
                 link.setPadding(0, dp(4), 0, 0);
                 col.addView(link);
@@ -670,9 +746,10 @@ public class MainActivity extends Activity {
         // printed header and footer are never covered. Hiding the bars lets the page fill the screen.
         LinearLayout frame = new LinearLayout(this);
         frame.setOrientation(LinearLayout.VERTICAL);
-        frame.setBackgroundColor(0xFFFFFFFF);
+        frame.setBackgroundColor(BG);
 
         final PageView pv = new PageView(this);
+        pv.setBackgroundColor(BG);
         final FrameLayout pageHost = new FrameLayout(this);
         pageHost.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         pageHost.addView(pv, new FrameLayout.LayoutParams(
@@ -687,7 +764,7 @@ public class MainActivity extends Activity {
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        top.setBackgroundColor(0xF7FFFFFF);
+        top.setBackgroundColor(BAR);
         top.setPadding(dp(8), dp(6), dp(8), dp(6));
         Button text = navButton("نص");
         text.setOnClickListener(v -> { imageMode = false; barsHidden = false; showBars(true); showPage(page); });
@@ -832,7 +909,7 @@ public class MainActivity extends Activity {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xFFFFFFFF);
+        bg.setColor(CARD);
         bg.setCornerRadius(dp(14));
         bg.setStroke(2, 0x33000000);
         card.setBackground(bg);
@@ -850,7 +927,7 @@ public class MainActivity extends Activity {
         card.addView(listen);
 
         View rule = new View(this);
-        rule.setBackgroundColor(0x14000000);
+        rule.setBackgroundColor(RULE);
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(1)));
         rlp.leftMargin = dp(14);
@@ -865,7 +942,7 @@ public class MainActivity extends Activity {
         card.addView(tafsir);
 
         View rule2 = new View(this);
-        rule2.setBackgroundColor(0x14000000);
+        rule2.setBackgroundColor(RULE);
         LinearLayout.LayoutParams rlp2 = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(1)));
         rlp2.leftMargin = dp(14);
@@ -1020,7 +1097,7 @@ public class MainActivity extends Activity {
         int to = page < total ? data.pageStart[page] - 1 : data.ayahTotal;
 
         FrameLayout frame = new FrameLayout(this);
-        frame.setBackground(new PageFrame(dp(2), GOLD, 0xFFFDFBF2));
+        frame.setBackground(new PageFrame(dp(2), GOLD, BG));
 
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -1078,7 +1155,7 @@ public class MainActivity extends Activity {
         bottom.setOrientation(LinearLayout.HORIZONTAL);
         bottom.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         bottom.setGravity(Gravity.CENTER_VERTICAL);
-        bottom.setBackgroundColor(0xFFFFFFFF);
+        bottom.setBackgroundColor(BAR);
         bottom.setPadding(0, dp(6), 0, 0);
         Button prev = navButton("السابقة");
         prev.setEnabled(page > 1);
@@ -1097,7 +1174,7 @@ public class MainActivity extends Activity {
         num.setPadding(dp(8), dp(2), dp(8), dp(2));
         GradientDrawable badge = new GradientDrawable();
         badge.setShape(GradientDrawable.OVAL);
-        badge.setColor(0xFFF7F0DD);
+        badge.setColor(CHIP);
         badge.setStroke(dp(1), GOLD);
         num.setBackground(badge);
         FrameLayout mid = new FrameLayout(this);
@@ -1123,7 +1200,7 @@ public class MainActivity extends Activity {
         tv.setGravity(Gravity.CENTER);
         tv.setPadding(dp(12), dp(8), dp(12), dp(8));
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xFFF3EBD8);
+        bg.setColor(CHIP);
         bg.setCornerRadius(dp(10));
         bg.setStroke(dp(1), GOLD);
         tv.setBackground(bg);
@@ -1264,7 +1341,7 @@ public class MainActivity extends Activity {
         card.setId(PANEL_ID);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        card.setBackgroundColor(0xFFFFFFFF);
+        card.setBackgroundColor(CARD);
         card.setPadding(dp(16), dp(10), dp(16), dp(14));
 
         LinearLayout head = new LinearLayout(this);
@@ -1528,7 +1605,7 @@ public class MainActivity extends Activity {
             row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(dp(16), dp(14), dp(16), dp(14));
-            row.setBackground(rounded(i == next ? 0xFFEFF6F1 : CARD, i == next ? ACCENT : STROKE, 16));
+            row.setBackground(rounded(i == next ? (night ? 0xFF20302A : 0xFFEFF6F1) : CARD, i == next ? ACCENT : STROKE, 16));
 
             TextView name = new TextView(this);
             name.setText(Prayer.NAMES_AR[i]);
@@ -1667,8 +1744,8 @@ public class MainActivity extends Activity {
             final int mins = minutes;
             Button b = navButton(mins == 0 ? "بدون" : arabicNumber(mins) + " د");
             boolean on = current == mins;
-            b.setTextColor(on ? 0xFFFFFFFF : ACCENT);
-            b.setBackground(rounded(on ? ACCENT : 0xFFF1EEE5, on ? ACCENT : STROKE, 14));
+            b.setTextColor(on ? (night ? 0xFF131110 : 0xFFFFFFFF) : ACCENT);
+            b.setBackground(rounded(on ? ACCENT : CHIP, on ? ACCENT : STROKE, 14));
             b.setOnClickListener(v -> {
                 AdhanPrefs.setReminder(this, mins);
                 AdhanSchedule.scheduleNext(this);
@@ -1702,7 +1779,7 @@ public class MainActivity extends Activity {
 
         if (AdhanService.playing()) {
             Button stop = navButton("إيقاف الأذان");
-            stop.setTextColor(0xFFFFFFFF);
+            stop.setTextColor(night ? 0xFF131110 : 0xFFFFFFFF);
             stop.setBackground(rounded(ACCENT, ACCENT, 14));
             stop.setOnClickListener(v -> {
                 stopService(new Intent(this, AdhanService.class));
@@ -2123,7 +2200,7 @@ public class MainActivity extends Activity {
         b.setMinimumHeight(0);
         b.setMinWidth(0);
         b.setMinimumWidth(0);
-        b.setBackground(rounded(0xFFF3EDE0, STROKE, 12));
+        b.setBackground(rounded(CHIP, STROKE, 12));
         return b;
     }
 
@@ -2134,7 +2211,7 @@ public class MainActivity extends Activity {
         b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         b.setTextColor(ACCENT);
         b.setPadding(dp(12), dp(4), dp(12), dp(4));
-        b.setBackground(rounded(0xFFF1EEE5, STROKE, 14));
+        b.setBackground(rounded(CHIP, STROKE, 14));
         return b;
     }
 
