@@ -187,6 +187,29 @@ public class PageViewGestureTest {
     }
 
     @Test
+    public void aNewPageOpensAtFitWidthNotAtTheOldZoom() {
+        PageView v = view();
+        long t = 0;
+        v.onTouchEvent(one(MotionEvent.ACTION_DOWN, t += 10, 500, 900));
+        v.onTouchEvent(two(MotionEvent.ACTION_POINTER_DOWN
+                | (1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT), t += 10, 500, 900, 560, 900));
+        float spread = 60;
+        for (int i = 0; i < 12; i++) {
+            spread += 40;
+            v.onTouchEvent(two(MotionEvent.ACTION_MOVE, t += 16, 530 - spread, 900, 530 + spread, 900));
+        }
+        v.onTouchEvent(one(MotionEvent.ACTION_UP, t += 10, 530 - spread, 900));
+        assertTrue("the page should be zoomed first", v.zoomLevel() > 1.2f);
+
+        Bitmap next = Bitmap.createBitmap(1000, 2200, Bitmap.Config.ARGB_8888);
+        v.setPage(next, new ArrayList<>(), new int[0], new int[0],
+                0f, 0f, 1000f, 2200f, 1000f, 2200f, 0f, 0f, 1000f);
+        assertEquals("a new page opens at fit width", 1f, v.zoomLevel(), 0.001f);
+        assertEquals("and with no pan carried over", 0f, v.offset()[0], 0.001f);
+        assertTrue("and it is not mid-turn", !v.isTurning());
+    }
+
+    @Test
     public void aSidewaysSwipeTurnsThePageBothWays() {
         boolean[] turned = {false};
         int[] dir = {0};

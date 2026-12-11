@@ -310,8 +310,28 @@ public class ScreenRenderTest {
         shot(nt, "night-index");
         call(nt, "buildAbout", new Class<?>[]{});
         shot(nt, "night-about");
+        MainActivity nt2 = launch(1.0f);
+        call(nt2, "showTab", new Class<?>[]{int.class}, 1);
+        call(nt2, "showChapter", new Class<?>[]{List.class}, firstChapter(nt2));
+        shot(nt2, "night-adhkar");
+        call(nt2, "showTab", new Class<?>[]{int.class}, 2);
+        shot(nt2, "night-prayer");
+        call(nt2, "showPageImage", new Class<?>[]{int.class}, 2);
+        call(nt2, "showAyahPanel", new Class<?>[]{int.class, int.class, int.class}, 2, 3, 2);
+        shot(nt2, "night-tafsir");
         nightApp.getSharedPreferences("quran", Context.MODE_PRIVATE).edit()
                 .putString("theme", "day").commit();
+
+        // a fresh install: nothing saved, nothing downloaded
+        Context fresh = RuntimeEnvironment.getApplication();
+        fresh.getSharedPreferences("quran", Context.MODE_PRIVATE).edit().clear().commit();
+        MainActivity first = launch(1.0f);
+        shot(first, "first-run");
+        call(first, "showTab", new Class<?>[]{int.class}, 2);
+        shot(first, "first-run-prayer");
+        call(first, "showPageImage", new Class<?>[]{int.class}, 2);
+        call(first, "showAyahPanel", new Class<?>[]{int.class, int.class, int.class}, 2, 3, 2);
+        shot(first, "first-run-tafsir");
 
         MainActivity big = launch(1.8f);
         call(big, "showPage", new Class<?>[]{int.class}, 1);

@@ -1532,6 +1532,15 @@ public class MainActivity extends Activity {
                 card.addView(r);
             }
 
+            if (k.hisn > 0) {
+                TextView ref = new TextView(this);
+                ref.setText("حصن المسلم · رقم " + arabicNumber(k.hisn));
+                ref.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(12));
+                ref.setTextColor(MUTED);
+                ref.setPadding(0, dp(8), 0, 0);
+                card.addView(ref);
+            }
+
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.bottomMargin = dp(10);
@@ -1671,11 +1680,12 @@ public class MainActivity extends Activity {
             return;
         }
         long ms = Math.max(0, next[0] - now);
-        long h = ms / 3600000L, m = (ms / 60000L) % 60, sec = (ms / 1000L) % 60;
+        long h = ms / 3600000L, m = (ms / 60000L) % 60;
         String name = AdhanTimes.NAMES_AR[(int) next[1]];
         String clock = Prayer.clock(AdhanTimes.hoursOf(next[0]));
-        adhanCountdown.setText("باقي " + arabicNumber((int) h) + ":" + two((int) m) + ":" + two((int) sec)
-                + " على أذان " + name + " · " + clock);
+        String left = h > 0 ? arabicNumber((int) h) + " س " + two((int) m) + " د"
+                : arabicNumber((int) m) + " د";
+        adhanCountdown.setText("باقي " + left + " على أذان " + name + " · " + clock);
     }
 
     private static String two(int v) {
@@ -1775,6 +1785,23 @@ public class MainActivity extends Activity {
                 }
             });
             card.addView(allow);
+        }
+
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission("android.permission.POST_NOTIFICATIONS")
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            TextView nw = new TextView(this);
+            nw.setText("الإشعارات مقفولة، فمش هتشوف تنبيه الأذان ولا التنبيه اللي قبله.");
+            nw.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(11));
+            nw.setTextColor(GOLD);
+            nw.setPadding(0, dp(10), 0, dp(2));
+            card.addView(nw);
+            Button allowNotes = navButton("اسمح بالإشعارات");
+            allowNotes.setOnClickListener(v -> {
+                askNotifications();
+                card.postDelayed(this::buildPrayer, 800);
+            });
+            card.addView(allowNotes);
         }
 
         if (AdhanService.playing()) {
