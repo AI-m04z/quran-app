@@ -600,198 +600,30 @@ public class MainActivity extends Activity {
         if (status != null) status.setVisibility(v);
     }
 
-    private Typeface markFont;
 
     /** A second face, used for one codepoint only: U+06DF, which KFGQPC Hafs draws as a dotted circle. */
-    private Typeface markFont() {
-        if (markFont == null) {
-            try {
-                markFont = Typeface.createFromAsset(getAssets(), "fonts/amiri_quran.ttf");
-            } catch (Exception e) {
-                markFont = null;
-            }
-        }
-        return markFont;
-    }
 
     /** Wraps every U+06DF in a run of its own so only that mark comes from the second face. */
-    private void applyMarkFallback(SpannableStringBuilder sb) {
-        Typeface f = markFont();
-        if (f == null) return;
-        for (int i = 0; i < sb.length(); i++) {
-            if (sb.charAt(i) == '\u06DF') {
-                sb.setSpan(new TypefaceOnlySpan(f), i, i + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            }
-        }
-    }
 
-    private static class TypefaceOnlySpan extends android.text.style.MetricAffectingSpan {
-        private final Typeface tf;
-        TypefaceOnlySpan(Typeface tf) { this.tf = tf; }
-        @Override
-        public void updateDrawState(TextPaint tp) { tp.setTypeface(tf); }
-        @Override
-        public void updateMeasureState(TextPaint tp) { tp.setTypeface(tf); }
-    }
 
-    // Pages 1 and 2 are the Complex's two illuminated opening plates, and text mode draws every
     // page. Both are composed in the frame the other 602 plates use: the Complex's own border taken
-    // from page 3 of the same digital copy with its text removed, so the scalloped edge matches the
-    // printed pages exactly. The user's decision of 11 Dec 2026 is that those two pages are ordinary
-    // pages like the rest: the frame yes, the medallion and the surah cartouche never.
-    // See docs/pages-1-2.md.
-    private Bitmap frameBitmap;
 
     /** The plate's border with its text taken out: same scallop, same band, same white field. */
-    private Bitmap frame() {
-        if (frameBitmap == null) {
-            try {
-                frameBitmap = BitmapFactory.decodeStream(getAssets().open("pages/frame.webp"));
-            } catch (Exception e) {
-                frameBitmap = null;
-            }
-        }
-        return frameBitmap;
-    }
 
     // where the frame's white field sits in pages/frame.webp, in pixels
-    private static final float FIELD_L = 116f, FIELD_R = 964f, FIELD_T = 168f, FIELD_B = 1638f;
 
     /** One word, or one ayah marker, of a composed line. */
-    private static class Tok {
-        final String text;   // null for a marker
-        final int ayah;
-        final float width;
-        Tok(String text, int ayah, float width) { this.text = text; this.ayah = ayah; this.width = width; }
-    }
 
-    private static class Line {
-        final List<Tok> toks = new ArrayList<>();
-        float width = 0f;
-    }
 
     /**
      * The user's standing decision: pages 1 and 2 are ordinary pages. The Complex prints them as
      * illuminated medallions, and that plate must not come back for them. Any page listed here is
      * composed in the plain frame instead of drawn from its plate.
      */
-    private static boolean isPlainPage(int p) {
-        return p == 1 || p == 2;
-    }
 
     /**
-     * Pages 1 and 2 are the Complex's two illuminated opening plates; text mode draws every page.
      * Both are composed here in the plain frame the other 602 plates use, from the same text and
-     * the same page breaks. The other 602 plates are drawn untouched. See docs/pages-1-2.md.
      */
-    private Bitmap composeOpeningPage(int pageNo, List<float[]> outPolys, int[] outSurahs, int[] outAyahs) {
-        Bitmap frame = frame();
-        if (frame == null) return null;
-        Bitmap out = Bitmap.createBitmap(frame.getWidth(), frame.getHeight(), Bitmap.Config.ARGB_8888);
-        Canvas c = new Canvas(out);
-        c.drawBitmap(frame, 0f, 0f, null);
-
-        // pageStart[0] is ayah 1, so page p runs from pageStart[p-1] up to pageStart[p]-1
-        int from = data.pageStart[pageNo - 1];
-        int to = pageNo < data.pageStart.length ? data.pageStart[pageNo] - 1 : data.ayahTotal;
-        int surahNo = data.flat.get(from - 1).surah;
-
-        Paint ink = new Paint(Paint.ANTI_ALIAS_FLAG);
-        ink.setTypeface(quranFont != null ? quranFont : Typeface.DEFAULT);
-        ink.setColor(INK);
-        ink.setTextSize(42f);
-        ink.setTextAlign(Paint.Align.LEFT);
-        c.drawText("سُورَةُ " + data.surahs.get(surahNo - 1).ar, 74f, 44f, ink);
-        ink.setTextAlign(Paint.Align.RIGHT);
-        c.drawText(juzArabic(data.juzOf(from)), frame.getWidth() - 74f, 44f, ink);
-
-        // the font paints final letters outside their advance width, so the paragraph keeps a
-        // margin of its own inside the field or the last word of a line is clipped
-        float maxW = (FIELD_R - FIELD_L) * 0.92f;
-
-        TextPaint tp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
-        tp.setTypeface(quranFont != null ? quranFont : Typeface.DEFAULT);
-        tp.setColor(INK);
-
-        // One shaped paragraph for the whole page: the same engine the text screen uses, so the
-        // marks and the letter joins come out as the font intends. Each ayah's marker is a span.
-        SpannableStringBuilder sb = new SpannableStringBuilder();
-        int[] aStart = new int[to - from + 1];
-        int[] aEnd = new int[to - from + 1];
-        for (int g = from; g <= to; g++) {
-            Data.Ayah a = data.flat.get(g - 1);
-            if (sb.length() > 0) sb.append(' ');
-            aStart[g - from] = sb.length();
-            sb.append(a.text);
-            aEnd[g - from] = sb.length();
-            sb.append('\u00A0');
-            int ms = sb.length();
-            sb.append('\u2007');
-            sb.setSpan(new MarkerSpan(arabicNumber(a.number), 1f), ms, sb.length(),
-                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        }
-        applyMarkFallback(sb);
-
-        // The glyph size is chosen so the page fills the frame the way the printed page does:
-        // the largest size whose paragraph still fits between the margins, edge to edge.
-        float fieldH = FIELD_B - FIELD_T;
-        float size = 72f;
-        StaticLayout layout = null;
-        for (int attempt = 0; attempt < 12; attempt++) {
-            tp.setTextSize(size);
-            StaticLayout.Builder builder = StaticLayout.Builder
-                    .obtain(sb, 0, sb.length(), tp, (int) maxW)
-                    .setAlignment(Layout.Alignment.ALIGN_NORMAL)
-                    .setTextDirection(TextDirectionHeuristics.RTL)
-                    .setIncludePad(false)
-                    .setLineSpacing(0f, 0.94f);
-            layout = builder.build();
-            float h = layout.getHeight();
-            if (h > fieldH) { size *= 0.94f; continue; }
-            if (h < fieldH * 0.96f && size < 104f) { size *= 1.05f; continue; }
-            break;
-        }
-        // the marker spans need the final size before they are drawn
-        for (int i = 0; i < sb.length(); i++) {
-            if (sb.charAt(i) == '\u2007') {
-                Object[] spans = sb.getSpans(i, i + 1, MarkerSpan.class);
-                for (Object o : spans) ((MarkerSpan) o).size = size;
-            }
-        }
-
-        float top = FIELD_T;
-        float left = FIELD_L + (FIELD_R - FIELD_L) * 0.04f;
-        tp.setTextSize(size);
-        drawJustified(c, sb, tp, layout, left, left + maxW, top);
-
-        // the ayah hit area: every line the ayah covers, edge to edge. Nothing is drawn for it.
-        float[] bandTop = new float[to - from + 2];
-        float[] bandBottom = new float[to - from + 2];
-        java.util.Arrays.fill(bandTop, Float.MAX_VALUE);
-        java.util.Arrays.fill(bandBottom, -Float.MAX_VALUE);
-        for (int i = 0; i < layout.getLineCount(); i++) {
-            int ls = layout.getLineStart(i), le = layout.getLineEnd(i);
-            float lt = top + layout.getLineTop(i), lb = top + layout.getLineBottom(i);
-            for (int idx = 0; idx < aStart.length; idx++) {
-                if (le > aStart[idx] && ls < aEnd[idx] + 1) {
-                    bandTop[idx] = Math.min(bandTop[idx], lt);
-                    bandBottom[idx] = Math.max(bandBottom[idx], lb);
-                }
-            }
-        }
-
-        for (int g = from; g <= to; g++) {
-            int idx = g - from;
-            if (bandTop[idx] == Float.MAX_VALUE) continue;
-            if (outPolys.size() >= outSurahs.length) break;
-            Data.Ayah a = data.flat.get(g - 1);
-            outPolys.add(new float[]{FIELD_L - 12f, bandTop[idx], FIELD_R + 12f, bandTop[idx],
-                    FIELD_R + 12f, bandBottom[idx], FIELD_L - 12f, bandBottom[idx]});
-            outSurahs[outPolys.size() - 1] = a.surah;
-            outAyahs[outPolys.size() - 1] = a.number;
-        }
-        return out;
-    }
 
     /**
      * Draws the page line by line so every line reaches both margins the way the printed page
@@ -801,92 +633,10 @@ public class MainActivity extends Activity {
      * line that falls well short (the last line, a short opening line) is centred instead of
      * stretched, which is also what the plate does.
      */
-    private void drawJustified(Canvas c, SpannableStringBuilder sb, TextPaint tp,
-                               StaticLayout layout, float left, float right, float top) {
-        float maxW = right - left;
-        int n = layout.getLineCount();
-        for (int i = 0; i < n; i++) {
-            int s = layout.getLineStart(i);
-            int e = layout.getLineEnd(i);
-            while (e > s && Character.isWhitespace(sb.charAt(e - 1))) e--;
-            if (e <= s) continue;
-            CharSequence line = sb.subSequence(s, e);
-            StaticLayout one = StaticLayout.Builder
-                    .obtain(line, 0, line.length(), tp, (int) (maxW * 2f))
-                    .setAlignment(Layout.Alignment.ALIGN_NORMAL)
-                    .setTextDirection(TextDirectionHeuristics.RTL)
-                    .setIncludePad(false)
-                    .build();
-            if (one.getLineCount() < 1) continue;
-            float w = one.getLineWidth(0);
-            // where the line sits inside its own layout, whatever alignment the platform chose
-            float origin = one.getLineLeft(0) + w;
-            float lineTop = top + layout.getLineTop(i);
-            float scale = 1f;
-            float edge;
-            if (i < n - 1 && w > maxW * 0.80f && w < maxW) {
-                scale = maxW / w;
-                edge = right;
-            } else {
-                edge = left + (maxW + w) / 2f;
-            }
-            c.save();
-            c.translate(edge, lineTop);
-            c.scale(scale, 1f);
-            c.translate(-origin, 0f);
-            one.draw(c);
-            c.restore();
-        }
-    }
 
-    private static final String[] JUZ_AR = {
-            "الْأَوَّلُ", "الثَّانِي", "الثَّالِثُ", "الرَّابِعُ", "الْخَامِسُ", "السَّادِسُ", "السَّابِعُ",
-            "الثَّامِنُ", "التَّاسِعُ", "الْعَاشِرُ", "الْحَادِيَ عَشَرَ", "الثَّانِيَ عَشَرَ",
-            "الثَّالِثَ عَشَرَ", "الرَّابِعَ عَشَرَ", "الْخَامِسَ عَشَرَ", "السَّادِسَ عَشَرَ",
-            "السَّابِعَ عَشَرَ", "الثَّامِنَ عَشَرَ", "التَّاسِعَ عَشَرَ", "الْعِشْرُونَ",
-            "الْحَادِيَ وَالْعِشْرُونَ", "الثَّانِيَ وَالْعِشْرُونَ", "الثَّالِثَ وَالْعِشْرُونَ",
-            "الرَّابِعَ وَالْعِشْرُونَ", "الْخَامِسَ وَالْعِشْرُونَ", "السَّادِسَ وَالْعِشْرُونَ",
-            "السَّابِعَ وَالْعِشْرُونَ", "الثَّامِنَ وَالْعِشْرُونَ", "التَّاسِعَ وَالْعِشْرُونَ",
-            "الثَّلَاثُونَ"};
 
-    private String juzArabic(int juz) {
-        int i = Math.max(1, Math.min(JUZ_AR.length, juz)) - 1;
-        return "الْجُزْءُ " + JUZ_AR[i];
-    }
 
     /** The round ayah marker, drawn inline in the composed paragraph. */
-    private static class MarkerSpan extends ReplacementSpan {
-        private final String number;
-        float size;
-
-        MarkerSpan(String number, float size) { this.number = number; this.size = size; }
-
-        @Override
-        public int getSize(Paint paint, CharSequence text, int start, int end, Paint.FontMetricsInt fm) {
-            return Math.round(size * 1.5f);
-        }
-
-        @Override
-        public void draw(Canvas canvas, CharSequence text, int start, int end, float x, int top, int y,
-                         int bottom, Paint paint) {
-            float w = size * 1.5f;
-            float cx = x + w / 2f;
-            float cy = y - size * 0.33f;
-            float r = size * 0.44f;
-            Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
-            ring.setStyle(Paint.Style.STROKE);
-            ring.setStrokeWidth(2f);
-            ring.setColor(0xFF6E9B7A);
-            canvas.drawCircle(cx, cy, r, ring);
-            Paint digit = new Paint(Paint.ANTI_ALIAS_FLAG);
-            digit.setTypeface(Typeface.DEFAULT_BOLD);
-            digit.setTextAlign(Paint.Align.CENTER);
-            digit.setTextSize(r * 1.1f);
-            digit.setColor(0xFF3F6B52);
-            Paint.FontMetrics dm = digit.getFontMetrics();
-            canvas.drawText(number, cx, cy - (dm.ascent + dm.descent) / 2f, digit);
-        }
-    }
 
     private FrameLayout ayahMenuHost;
     private View ayahMenu;
@@ -993,12 +743,9 @@ public class MainActivity extends Activity {
         return b;
     }
 
-    /** One page as a bitmap, without touching the view: the plate, or our text mode. */
+    /** One page as a bitmap, without touching the view: the printed plate, exactly as shipped. */
     private Bitmap pageBitmap(int p) {
         try {
-            if (isPlainPage(p) || !imageMode) {
-                return composeOpeningPage(p, new ArrayList<>(), new int[0], new int[0]);
-            }
             String name = p < 10 ? "00" + p : (p < 100 ? "0" + p : "" + p);
             return BitmapFactory.decodeStream(getAssets().open("pages/" + name + ".webp"));
         } catch (Exception e) {
@@ -1008,21 +755,6 @@ public class MainActivity extends Activity {
 
     private void loadPageImage(PageView pv) {
         try {
-            if (isPlainPage(page) || !imageMode) {
-                List<float[]> polys = new ArrayList<>();
-                int n = data.pageStart.length;
-                int count = (page < n ? data.pageStart[page] : data.ayahTotal + 1) - data.pageStart[page - 1];
-                int[] surahs = new int[count];
-                int[] ayahs = new int[count];
-                Bitmap composed = composeOpeningPage(page, polys, surahs, ayahs);
-                if (composed != null) {
-                    pv.setPage(composed, polys, surahs, ayahs, 0f, 0f,
-                            composed.getWidth(), composed.getHeight(),
-                            composed.getWidth(), composed.getHeight(), 0f, 0f, composed.getWidth());
-                    if (status != null) status.setText("");
-                    return;
-                }
-            }
             String name = page < 10 ? "00" + page : (page < 100 ? "0" + page : "" + page);
             Bitmap bmp = BitmapFactory.decodeStream(getAssets().open("pages/" + name + ".webp"));
             String js = readAsset("pages/" + name + ".json");
@@ -1089,13 +821,6 @@ public class MainActivity extends Activity {
     }
 
     private void showTextPage(int p) {
-        // Text mode is a reconstruction of the plate, not a separate reader: the same frame,
-        // the same header row, our own layout of the same ayahs, and a tap on an ayah plays it.
-        imageMode = false;
-        showPageImage(p);
-    }
-
-    private void showTextPageOld(int p) {
         if (data == null) return;
         final int total = data.pageStart.length;
         page = Math.max(1, Math.min(total, p));
@@ -1139,9 +864,6 @@ public class MainActivity extends Activity {
         int hpad = Math.max(dp(6), Math.round(dp(19) * scale));
         col.setPadding(hpad, dp(6), hpad, dp(16));
 
-        // One justified paragraph for the page, not one block per ayah: the plate runs its lines
-        // edge to edge between the margins, and separate blocks left wide gaps between them.
-        SpannableStringBuilder pageText = new SpannableStringBuilder();
         int i = from;
         while (i <= to) {
             int surahNo = data.flat.get(i - 1).surah;
@@ -1152,25 +874,9 @@ public class MainActivity extends Activity {
                 String bas = data.flat.get(i - 1).basmala;
                 if (surahNo != 9 && bas != null && bas.length() > 0) col.addView(basmalaLine(bas));
             }
-            appendAyahs(pageText, i, j - 1);
+            col.addView(ayahBlock(surahNo, i, j - 1));
             i = j;
         }
-        applyMarkFallback(pageText);
-
-        TextView body = new TextView(this);
-        body.setText(pageText);
-        body.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(19));
-        body.setTextColor(INK);
-        body.setLineSpacing(0f, 0.94f);
-        body.setGravity(Gravity.FILL_HORIZONTAL);
-        if (Build.VERSION.SDK_INT >= 26) {
-            body.setJustificationMode(android.text.Layout.JUSTIFICATION_MODE_INTER_WORD);
-        }
-        body.setTextDirection(View.TEXT_DIRECTION_RTL);
-        if (quranFont != null) body.setTypeface(quranFont);
-        body.setMovementMethod(LinkMovementMethod.getInstance());
-        body.setPadding(0, dp(6), 0, dp(6));
-        col.addView(body);
 
         sv.setFillViewport(true);
         sv.setVerticalFadingEdgeEnabled(true);
@@ -1215,9 +921,9 @@ public class MainActivity extends Activity {
         box.addView(bottom);
 
         frame.addView(box);
-        screen = SCREEN_READING;
         setContent(frame);
     }
+
 
     private View surahBand(Data.Surah s) {
         TextView tv = new TextView(this);
@@ -1303,7 +1009,6 @@ public class MainActivity extends Activity {
             sb.setSpan(new ForegroundColorSpan(GOLD), markerStart, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             sb.append(" ");
         }
-        applyMarkFallback(sb);
         TextView tv = new TextView(this);
         tv.setText(sb);
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(20));
@@ -1699,13 +1404,13 @@ public class MainActivity extends Activity {
         long h = ms / 3600000L, m = (ms / 60000L) % 60, sec = (ms / 1000L) % 60;
         String name = AdhanTimes.NAMES_AR[(int) next[1]];
         String clock = Prayer.clock(AdhanTimes.hoursOf(next[0]));
-        adhanCountdown.setText("باقي " + h + ":" + two((int) m) + ":" + two((int) sec)
+        adhanCountdown.setText("باقي " + arabicNumber((int) h) + ":" + two((int) m) + ":" + two((int) sec)
                 + " على أذان " + name + " · " + clock);
     }
 
-    /** Latin digits, two places, so the countdown reads like the prayer times next to it. */
     private static String two(int v) {
-        return v < 10 ? "0" + v : String.valueOf(v);
+        String s = arabicNumber(v);
+        return s.length() < 2 ? "٠" + s : s;
     }
 
     /** The adhan settings: a master switch, one switch per prayer, the reminder, and a test. */
