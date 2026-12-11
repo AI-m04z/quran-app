@@ -17,6 +17,14 @@ TERMS OF USE:
 
 Source: https://tanzil.net/download/ . Metadata: https://tanzil.net/res/text/metadata/quran-data.xml .
 
+## Fonts
+
+KFGQPC HAFS Uthmanic Script, Version 2.2 (Quran Complex, King Fahd Complex for the Printing of the Holy Quran), `android-app/app/src/main/assets/fonts/uthmanic_hafs.ttf`, sha256 a6e59510dcaf3ec99db49427321a035ed94af555ffc7d27e7f430b5fd5e179f8. Obtained from https://fonts.quran.ws/assets/fonts/uthmanic-hafs-v22.ttf . The Complex publishes the digital copy of the Madinah Mushaf for free use in software and digital publishing (https://qurancomplex.gov.sa/mushaf-printing).
+
+Amiri Quran, `android-app/app/src/main/assets/fonts/amiri_quran.ttf`, sha256 8fa95faaf7bd18b71789f6f57312003e30c5029218a035e5baf613a0222ab82d. Source: https://github.com/aliftype/amiri . Licence: SIL Open Font License 1.1.
+
+One codepoint only: U+06DF (ARABIC SMALL HIGH ROUNDED ZERO). The KFGQPC Hafs build maps it to the dotted-circle glyph, so the app draws that single mark from Amiri Quran, which carries the small circle the printed mushaf shows. Every other character is drawn by KFGQPC Hafs.
+
 ## Adhkar text and audio
 
 Data and recitation: OpenDua (https://opendua.org), CC BY 4.0. OpenDua states it claims no rights in the religious text itself.
