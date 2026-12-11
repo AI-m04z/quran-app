@@ -1,0 +1,135 @@
+package com.aim04z.quran;
+
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.view.View;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.shadows.ShadowLooper;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/** Renders the real screens on the JVM: the actual Activity, the actual views, the actual data. */
+@RunWith(RobolectricTestRunner.class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = 34, qualifiers = "w411dp-h891dp-xxhdpi")
+public class ScreenRenderTest {
+
+    private static final String OUT = "/tmp/screens/";
+    private static final int W = 1080;
+    private static final int H = 2340;
+
+    private MainActivity launch(float scale) throws Exception {
+        Context app = RuntimeEnvironment.getApplication();
+        app.getSharedPreferences("quran", Context.MODE_PRIVATE).edit().putFloat("scale", scale).commit();
+        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        for (int i = 0; i < 100; i++) {
+            Thread.sleep(100);
+            ShadowLooper.idleMainLooper();
+            if (data(a) != null) break;
+        }
+        ShadowLooper.idleMainLooper();
+        if (data(a) == null) throw new IllegalStateException("data never loaded");
+        return a;
+    }
+
+    private Data data(MainActivity a) throws Exception {
+        Field f = MainActivity.class.getDeclaredField("data");
+        f.setAccessible(true);
+        return (Data) f.get(a);
+    }
+
+    private void call(MainActivity a, String name, Class<?>[] types, Object... args) throws Exception {
+        Method m = MainActivity.class.getDeclaredMethod(name, types);
+        m.setAccessible(true);
+        m.invoke(a, args);
+        ShadowLooper.idleMainLooper();
+    }
+
+    private void shot(MainActivity a, String name) throws Exception {
+        View root = a.getWindow().getDecorView();
+        root.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY));
+        root.layout(0, 0, W, H);
+        Bitmap bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(bmp);
+        root.draw(c);
+        File f = new File(OUT + name + ".png");
+        FileOutputStream o = new FileOutputStream(f);
+        bmp.compress(Bitmap.CompressFormat.PNG, 100, o);
+        o.close();
+        System.out.println("WROTE " + f.getAbsolutePath() + " bytes=" + f.length());
+    }
+
+    private List<Data.Dhikr> firstChapter(MainActivity a) throws Exception {
+        Map<Integer, List<Data.Dhikr>> byChapter = new LinkedHashMap<>();
+        for (Data.Dhikr k : data(a).adhkar) {
+            List<Data.Dhikr> l = byChapter.get(k.chapter);
+            if (l == null) { l = new ArrayList<>(); byChapter.put(k.chapter, l); }
+            l.add(k);
+        }
+        return byChapter.values().iterator().next();
+    }
+
+    @Test
+    public void renderScreens() throws Exception {
+        MainActivity a = launch(1.0f);
+        call(a, "showPage", new Class<?>[]{int.class}, 1);
+        shot(a, "1-page-1");
+        call(a, "showPage", new Class<?>[]{int.class}, 2);
+        shot(a, "2-page-2");
+        call(a, "showPage", new Class<?>[]{int.class}, 293);
+        shot(a, "3-page-293");
+        call(a, "showChapter", new Class<?>[]{List.class}, firstChapter(a));
+        shot(a, "4-adhkar");
+        call(a, "showTab", new Class<?>[]{int.class}, 2);
+        shot(a, "5-prayer");
+        call(a, "showTab", new Class<?>[]{int.class}, 3);
+        shot(a, "6-days");
+        call(a, "buildIndex", new Class<?>[]{});
+        shot(a, "7-index");
+
+        // printed page mode: normal and immersive
+        // tafsir panel: the pack is put where the app keeps it, then the panel is opened
+        MainActivity taf = launch(1.0f);
+        java.io.File pack = new java.io.File(taf.getFilesDir(), "tafsir-pack.db");
+        if (!pack.exists()) {
+            java.io.File src = new java.io.File("/tmp/tafsir/pack.db");
+            if (src.exists()) java.nio.file.Files.copy(src.toPath(), pack.toPath());
+        }
+        call(taf, "showPage", new Class<?>[]{int.class}, 2);
+        call(taf, "showAyahPanel", new Class<?>[]{int.class, int.class, int.class}, 2, 3, 2);
+        shot(taf, "13-tafsir-panel");
+        call(taf, "buildAbout", new Class<?>[]{});
+        shot(taf, "14-about");
+
+        MainActivity img = launch(1.0f);
+        call(img, "showPageImage", new Class<?>[]{int.class}, 3);
+        shot(img, "10-image-2");
+        call(img, "setImmersive", new Class<?>[]{boolean.class}, true);
+        shot(img, "11-image-2-immersive");
+
+        MainActivity big = launch(1.8f);
+        call(big, "showPage", new Class<?>[]{int.class}, 1);
+        shot(big, "8-page-1-largest");
+        call(big, "showPage", new Class<?>[]{int.class}, 2);
+        shot(big, "9-page-2-largest");
+        call(big, "showPageImage", new Class<?>[]{int.class}, 2);
+        call(big, "setImmersive", new Class<?>[]{boolean.class}, true);
+        shot(big, "12-image-2-immersive-largest");
+    }
+}

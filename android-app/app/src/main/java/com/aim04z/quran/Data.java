@@ -18,7 +18,9 @@ public class Data {
     public static class Ayah {
         public int number;
         public int global;
+        public int surah;
         public String text;
+        public String basmala;
     }
 
     public static class Surah {
@@ -40,6 +42,12 @@ public class Data {
     }
 
     public List<Surah> surahs = new ArrayList<>();
+    /** Every ayah in mushaf order, indexed by global - 1. */
+    public List<Ayah> flat = new ArrayList<>();
+    /** Global ayah number where each of the 604 Madani pages starts. */
+    public int[] pageStart = new int[0];
+    /** Global ayah number where each of the 30 juz starts. */
+    public int[] juzStart = new int[0];
     public List<Dhikr> adhkar = new ArrayList<>();
     public List<Occ> occurrences = new ArrayList<>();
 
@@ -87,10 +95,20 @@ public class Data {
                 ay.number = a.getInt("number");
                 ay.global = a.getInt("global");
                 ay.text = a.getString("text");
+                ay.basmala = a.optString("basmala", null);
                 s.ayahs.add(ay);
             }
             d.surahs.add(s);
         }
+
+        for (Surah s : d.surahs) {
+            for (Ayah a : s.ayahs) {
+                a.surah = s.number;
+                d.flat.add(a);
+            }
+        }
+        d.pageStart = starts(q.optJSONArray("pages"), d);
+        d.juzStart = starts(q.optJSONArray("juz"), d);
 
         JSONObject ad = new JSONObject(read(c, "adhkar.json"));
         JSONObject src = ad.optJSONObject("source");
@@ -147,6 +165,41 @@ public class Data {
             d.ishaAngle = calc.optDouble("isha_angle", 17.5);
         }
         return d;
+    }
+
+    private static int[] starts(JSONArray arr, Data d) {
+        if (arr == null) return new int[0];
+        int[] out = new int[arr.length()];
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject o = arr.optJSONObject(i);
+            int sura = Integer.parseInt(o.optString("sura", "0"));
+            int aya = Integer.parseInt(o.optString("aya", "0"));
+            if (sura < 1 || sura > d.surahs.size()) { out[i] = 0; continue; }
+            out[i] = d.surahs.get(sura - 1).firstGlobal + aya - 1;
+        }
+        return out;
+    }
+
+    /** Page that holds a given global ayah (1-based). */
+    public int pageOf(int global) {
+        int lo = 0, hi = pageStart.length - 1;
+        while (lo < hi) {
+            int mid = (lo + hi + 1) / 2;
+            if (pageStart[mid] <= global) lo = mid; else hi = mid - 1;
+        }
+        return lo + 1;
+    }
+
+    /** First page of a surah. */
+    public int pageOfSurah(int surahNumber) {
+        return pageOf(surahs.get(surahNumber - 1).firstGlobal);
+    }
+
+    /** Juz that holds a given global ayah (1-based). */
+    public int juzOf(int global) {
+        int n = 1;
+        for (int i = 0; i < juzStart.length; i++) if (juzStart[i] <= global) n = i + 1;
+        return n;
     }
 
     /** Audio URL for one ayah, built from the pattern everyayah.com serves and the manifest records. */
