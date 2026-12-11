@@ -11,6 +11,17 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.media.AudioAttributes;
 import android.media.MediaPlayer;
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
+import android.location.Location;
+import android.location.LocationListener;
+import android.location.LocationManager;
+import android.location.Geocoder;
+import java.util.Locale;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.Layout;
@@ -57,6 +68,36 @@ public class MainActivity extends Activity {
     private static final double TZ = 2.0;
     private static final String TZ_ID = "Africa/Cairo";
 
+    // the place the times are for: picked by hand, or taken from the phone
+    private String placeName = "القاهرة";
+    private double placeLat = LAT, placeLon = LON;
+    private int methodId = 5;
+
+    /** Egyptian cities for the manual pick, with their coordinates. */
+    private static final String[][] CITIES = {
+            {"القاهرة", "30.0444", "31.2357"},
+            {"الجيزة", "30.0131", "31.2089"},
+            {"الإسكندرية", "31.2001", "29.9187"},
+            {"المنصورة", "31.0409", "31.3785"},
+            {"طنطا", "30.7885", "31.0019"},
+            {"الزقازيق", "30.5877", "31.5020"},
+            {"دمياط", "31.4165", "31.8133"},
+            {"بورسعيد", "31.2653", "32.3019"},
+            {"الإسماعيلية", "30.5965", "32.2715"},
+            {"السويس", "29.9668", "32.5498"},
+            {"الفيوم", "29.3084", "30.8428"},
+            {"بني سويف", "29.0661", "31.0994"},
+            {"المنيا", "28.1099", "30.7503"},
+            {"أسيوط", "27.1809", "31.1837"},
+            {"سوهاج", "26.5591", "31.6957"},
+            {"قنا", "26.1551", "32.7160"},
+            {"الأقصر", "25.6872", "32.6396"},
+            {"أسوان", "24.0889", "32.8998"},
+            {"الغردقة", "27.2579", "33.8116"},
+            {"شرم الشيخ", "27.9158", "34.3300"},
+            {"مرسى مطروح", "31.3543", "27.2373"},
+    };
+
     private static final int BG = 0xFFFFFFFF;
     private static final int LINE = 0xFFE9E4D8;
     private static final int CARD = 0xFFFFFFFF;
@@ -96,6 +137,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         prefs = getSharedPreferences("quran", MODE_PRIVATE);
+        loadPlace();
         tafsir = new TafsirStore(this);
         scale = prefs.getFloat("scale", 1f);
         try {
@@ -543,17 +585,15 @@ public class MainActivity extends Activity {
         ink.setTextAlign(Paint.Align.LEFT);
         c.drawText("سُورَةُ " + data.surahs.get(surahNo - 1).ar, 74f, 44f, ink);
         ink.setTextAlign(Paint.Align.RIGHT);
-        c.drawText("الْجُزْءُ الْأَوَّلُ", frame.getWidth() - 74f, 44f, ink);
+        c.drawText(juzArabic(data.juzOf(from)), frame.getWidth() - 74f, 44f, ink);
 
-        float size = 60f, pitch = 96f;
-        float maxW = FIELD_R - FIELD_L;
+        // the font paints final letters outside their advance width, so the paragraph keeps a
+        // margin of its own inside the field or the last word of a line is clipped
+        float maxW = (FIELD_R - FIELD_L) * 0.92f;
 
         TextPaint tp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
         tp.setTypeface(quranFont != null ? quranFont : Typeface.DEFAULT);
         tp.setColor(INK);
-        tp.setTextSize(size);
-        Paint.FontMetrics fm = tp.getFontMetrics();
-        float extra = pitch - (fm.descent - fm.ascent);
 
         // One shaped paragraph for the whole page: the same engine the text screen uses, so the
         // marks and the letter joins come out as the font intends. Each ayah's marker is a span.
@@ -569,26 +609,42 @@ public class MainActivity extends Activity {
             sb.append('\u00A0');
             int ms = sb.length();
             sb.append('\u2007');
-            sb.setSpan(new MarkerSpan(arabicNumber(a.number), size),
-                    ms, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            sb.setSpan(new MarkerSpan(arabicNumber(a.number), 1f), ms, sb.length(),
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
-
         applyMarkFallback(sb);
 
-        StaticLayout layout = StaticLayout.Builder
-                .obtain(sb, 0, sb.length(), tp, (int) maxW)
-                .setAlignment(Layout.Alignment.ALIGN_CENTER)
-                .setTextDirection(TextDirectionHeuristics.RTL)
-                .setIncludePad(false)
-                .setLineSpacing(extra, 1f)
-                .build();
+        // The glyph size is chosen so the page fills the frame the way the printed page does:
+        // the largest size whose paragraph still fits between the margins, edge to edge.
+        float fieldH = FIELD_B - FIELD_T;
+        float size = 72f;
+        StaticLayout layout = null;
+        for (int attempt = 0; attempt < 12; attempt++) {
+            tp.setTextSize(size);
+            StaticLayout.Builder builder = StaticLayout.Builder
+                    .obtain(sb, 0, sb.length(), tp, (int) maxW)
+                    .setAlignment(Layout.Alignment.ALIGN_NORMAL)
+                    .setTextDirection(TextDirectionHeuristics.RTL)
+                    .setIncludePad(false)
+                    .setLineSpacing(0f, 0.94f);
+            layout = builder.build();
+            float h = layout.getHeight();
+            if (h > fieldH) { size *= 0.94f; continue; }
+            if (h < fieldH * 0.96f && size < 104f) { size *= 1.05f; continue; }
+            break;
+        }
+        // the marker spans need the final size before they are drawn
+        for (int i = 0; i < sb.length(); i++) {
+            if (sb.charAt(i) == '\u2007') {
+                Object[] spans = sb.getSpans(i, i + 1, MarkerSpan.class);
+                for (Object o : spans) ((MarkerSpan) o).size = size;
+            }
+        }
 
-        // text starts at the top of the field, exactly where the printed pages start
         float top = FIELD_T;
-        c.save();
-        c.translate(FIELD_L, top);
-        layout.draw(c);
-        c.restore();
+        float left = FIELD_L + (FIELD_R - FIELD_L) * 0.04f;
+        tp.setTextSize(size);
+        drawJustified(c, sb, tp, layout, left, left + maxW, top);
 
         // the ayah hit area: every line the ayah covers, edge to edge. Nothing is drawn for it.
         float[] bandTop = new float[to - from + 2];
@@ -619,10 +675,71 @@ public class MainActivity extends Activity {
         return out;
     }
 
+    /**
+     * Draws the page line by line so every line reaches both margins the way the printed page
+     * does. The line breaks come from the paragraph layout; each line is then drawn on its own
+     * and stretched horizontally by the little it falls short. Arabic letters join inside a word,
+     * never across a space, so drawing a line on its own keeps the shaping the font intends. A
+     * line that falls well short (the last line, a short opening line) is centred instead of
+     * stretched, which is also what the plate does.
+     */
+    private void drawJustified(Canvas c, SpannableStringBuilder sb, TextPaint tp,
+                               StaticLayout layout, float left, float right, float top) {
+        float maxW = right - left;
+        int n = layout.getLineCount();
+        for (int i = 0; i < n; i++) {
+            int s = layout.getLineStart(i);
+            int e = layout.getLineEnd(i);
+            while (e > s && Character.isWhitespace(sb.charAt(e - 1))) e--;
+            if (e <= s) continue;
+            CharSequence line = sb.subSequence(s, e);
+            StaticLayout one = StaticLayout.Builder
+                    .obtain(line, 0, line.length(), tp, (int) (maxW * 2f))
+                    .setAlignment(Layout.Alignment.ALIGN_NORMAL)
+                    .setTextDirection(TextDirectionHeuristics.RTL)
+                    .setIncludePad(false)
+                    .build();
+            if (one.getLineCount() < 1) continue;
+            float w = one.getLineWidth(0);
+            // where the line sits inside its own layout, whatever alignment the platform chose
+            float origin = one.getLineLeft(0) + w;
+            float lineTop = top + layout.getLineTop(i);
+            float scale = 1f;
+            float edge;
+            if (i < n - 1 && w > maxW * 0.80f && w < maxW) {
+                scale = maxW / w;
+                edge = right;
+            } else {
+                edge = left + (maxW + w) / 2f;
+            }
+            c.save();
+            c.translate(edge, lineTop);
+            c.scale(scale, 1f);
+            c.translate(-origin, 0f);
+            one.draw(c);
+            c.restore();
+        }
+    }
+
+    private static final String[] JUZ_AR = {
+            "الْأَوَّلُ", "الثَّانِي", "الثَّالِثُ", "الرَّابِعُ", "الْخَامِسُ", "السَّادِسُ", "السَّابِعُ",
+            "الثَّامِنُ", "التَّاسِعُ", "الْعَاشِرُ", "الْحَادِيَ عَشَرَ", "الثَّانِيَ عَشَرَ",
+            "الثَّالِثَ عَشَرَ", "الرَّابِعَ عَشَرَ", "الْخَامِسَ عَشَرَ", "السَّادِسَ عَشَرَ",
+            "السَّابِعَ عَشَرَ", "الثَّامِنَ عَشَرَ", "التَّاسِعَ عَشَرَ", "الْعِشْرُونَ",
+            "الْحَادِيَ وَالْعِشْرُونَ", "الثَّانِيَ وَالْعِشْرُونَ", "الثَّالِثَ وَالْعِشْرُونَ",
+            "الرَّابِعَ وَالْعِشْرُونَ", "الْخَامِسَ وَالْعِشْرُونَ", "السَّادِسَ وَالْعِشْرُونَ",
+            "السَّابِعَ وَالْعِشْرُونَ", "الثَّامِنَ وَالْعِشْرُونَ", "التَّاسِعَ وَالْعِشْرُونَ",
+            "الثَّلَاثُونَ"};
+
+    private String juzArabic(int juz) {
+        int i = Math.max(1, Math.min(JUZ_AR.length, juz)) - 1;
+        return "الْجُزْءُ " + JUZ_AR[i];
+    }
+
     /** The round ayah marker, drawn inline in the composed paragraph. */
     private static class MarkerSpan extends ReplacementSpan {
         private final String number;
-        private final float size;
+        float size;
 
         MarkerSpan(String number, float size) { this.number = number; this.size = size; }
 
@@ -743,7 +860,7 @@ public class MainActivity extends Activity {
 
     private void loadPageImage(PageView pv) {
         try {
-            if (page <= 2) {
+            if (page <= 2 || !imageMode) {
                 List<float[]> polys = new ArrayList<>();
                 int n = data.pageStart.length;
                 int count = (page < n ? data.pageStart[page] : data.ayahTotal + 1) - data.pageStart[page - 1];
@@ -824,6 +941,13 @@ public class MainActivity extends Activity {
     }
 
     private void showTextPage(int p) {
+        // Text mode is a reconstruction of the plate, not a separate reader: the same frame,
+        // the same header row, our own layout of the same ayahs, and a tap on an ayah plays it.
+        imageMode = false;
+        showPageImage(p);
+    }
+
+    private void showTextPageOld(int p) {
         if (data == null) return;
         final int total = data.pageStart.length;
         page = Math.max(1, Math.min(total, p));
@@ -867,6 +991,9 @@ public class MainActivity extends Activity {
         int hpad = Math.max(dp(6), Math.round(dp(19) * scale));
         col.setPadding(hpad, dp(6), hpad, dp(16));
 
+        // One justified paragraph for the page, not one block per ayah: the plate runs its lines
+        // edge to edge between the margins, and separate blocks left wide gaps between them.
+        SpannableStringBuilder pageText = new SpannableStringBuilder();
         int i = from;
         while (i <= to) {
             int surahNo = data.flat.get(i - 1).surah;
@@ -877,9 +1004,25 @@ public class MainActivity extends Activity {
                 String bas = data.flat.get(i - 1).basmala;
                 if (surahNo != 9 && bas != null && bas.length() > 0) col.addView(basmalaLine(bas));
             }
-            col.addView(ayahBlock(surahNo, i, j - 1));
+            appendAyahs(pageText, i, j - 1);
             i = j;
         }
+        applyMarkFallback(pageText);
+
+        TextView body = new TextView(this);
+        body.setText(pageText);
+        body.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(19));
+        body.setTextColor(INK);
+        body.setLineSpacing(0f, 0.94f);
+        body.setGravity(Gravity.FILL_HORIZONTAL);
+        if (Build.VERSION.SDK_INT >= 26) {
+            body.setJustificationMode(android.text.Layout.JUSTIFICATION_MODE_INTER_WORD);
+        }
+        body.setTextDirection(View.TEXT_DIRECTION_RTL);
+        if (quranFont != null) body.setTypeface(quranFont);
+        body.setMovementMethod(LinkMovementMethod.getInstance());
+        body.setPadding(0, dp(6), 0, dp(6));
+        col.addView(body);
 
         sv.setFillViewport(true);
         sv.setVerticalFadingEdgeEnabled(true);
@@ -960,6 +1103,31 @@ public class MainActivity extends Activity {
     }
 
     /** One surah's run of ayahs on this page, justified, with a tappable marker per ayah. */
+    /** Appends a run of ayahs to a page paragraph: clickable text plus the gold ayah marker. */
+    private void appendAyahs(SpannableStringBuilder sb, int fromG, int toG) {
+        for (int g = fromG; g <= toG; g++) {
+            final Data.Ayah a = data.flat.get(g - 1);
+            final Data.Surah s = data.surahs.get(a.surah - 1);
+            int start = sb.length();
+            sb.append(a.text);
+            sb.append("\u2060");
+            int markerStart = sb.length();
+            sb.append(arabicNumber(a.number));
+            int end = sb.length();
+            sb.setSpan(new ClickableSpan() {
+                @Override
+                public void onClick(View w) { play(s, a); }
+                @Override
+                public void updateDrawState(TextPaint ds) {
+                    ds.setColor(INK);
+                    ds.setUnderlineText(false);
+                }
+            }, start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            sb.setSpan(new ForegroundColorSpan(GOLD), markerStart, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            sb.append(" ");
+        }
+    }
+
     private View ayahBlock(final int surahNo, int fromG, int toG) {
         final Data.Surah s = data.surahs.get(surahNo - 1);
         SpannableStringBuilder sb = new SpannableStringBuilder();
@@ -1254,7 +1422,8 @@ public class MainActivity extends Activity {
     private void buildPrayer() {
         Calendar now = Calendar.getInstance(TimeZone.getTimeZone(TZ_ID));
         int y = now.get(Calendar.YEAR), m = now.get(Calendar.MONTH) + 1, d = now.get(Calendar.DAY_OF_MONTH);
-        double[] t = Prayer.times(y, m, d, LAT, LON, TZ, data.fajrAngle, data.ishaAngle);
+        Qibla.Method method = Qibla.method(methodId);
+        double[] t = Prayer.times(y, m, d, placeLat, placeLon, TZ, method.fajr, method.isha);
         double nowH = now.get(Calendar.HOUR_OF_DAY) + now.get(Calendar.MINUTE) / 60.0;
 
         int next = -1;
@@ -1272,17 +1441,32 @@ public class MainActivity extends Activity {
         head.setPadding(dp(16), dp(14), dp(16), dp(14));
         head.setBackground(rounded(CARD, STROKE, 18));
         TextView h1 = new TextView(this);
-        h1.setText("مواقيت اليوم · القاهرة");
+        h1.setText("مواقيت اليوم · " + placeName);
         h1.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(19));
         h1.setTypeface(Typeface.DEFAULT_BOLD);
         h1.setTextColor(INK);
         head.addView(h1);
         TextView h2 = new TextView(this);
-        h2.setText("طريقة الحساب: " + methodArabic() + " · فجر " + arabicDecimal(data.fajrAngle)
-                + "° · عشاء " + arabicDecimal(data.ishaAngle) + "°");
+        h2.setText("طريقة الحساب: " + method.ar + " · فجر " + arabicDecimal((float) method.fajr)
+                + "° · عشاء " + arabicDecimal((float) method.isha) + "°");
         h2.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(11));
         h2.setTextColor(MUTED);
         head.addView(h2);
+
+        LinearLayout tools = new LinearLayout(this);
+        tools.setOrientation(LinearLayout.HORIZONTAL);
+        tools.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        tools.setPadding(0, dp(10), 0, 0);
+        Button changePlace = navButton("تغيير المكان");
+        changePlace.setOnClickListener(v -> pickPlace());
+        tools.addView(changePlace);
+        Button changeMethod = navButton("طريقة الحساب");
+        changeMethod.setOnClickListener(v -> pickMethod());
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        clp.leftMargin = dp(8);
+        tools.addView(changeMethod, clp);
+        head.addView(tools);
         LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         hlp.bottomMargin = dp(10);
@@ -1337,8 +1521,237 @@ public class MainActivity extends Activity {
         note.setPadding(dp(6), 0, dp(6), 0);
         col.addView(note);
 
+        col.addView(qiblaCard(), lp());
+
         sv.addView(col);
         setContent(sv);
+        startCompass();
+    }
+
+    private LinearLayout.LayoutParams lp() {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        p.topMargin = dp(12);
+        return p;
+    }
+
+    private CompassView compass;
+    private TextView compassLine;
+
+    /** The qibla: the bearing from this place, on a dial that turns with the phone. */
+    private View qiblaCard() {
+        float bearing = (float) Qibla.bearing(placeLat, placeLon);
+
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(16), dp(14), dp(16), dp(14));
+        card.setBackground(rounded(CARD, STROKE, 18));
+
+        TextView title = new TextView(this);
+        title.setText("القبلة");
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(17));
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setTextColor(INK);
+        card.addView(title);
+
+        TextView sub = new TextView(this);
+        sub.setText("الكعبة على " + arabicNumber((int) Math.round(bearing)) + "° من الشمال · "
+                + arabicNumber((int) Math.round(Qibla.distanceKm(placeLat, placeLon))) + " كم");
+        sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(11));
+        sub.setTextColor(MUTED);
+        sub.setPadding(0, dp(3), 0, dp(8));
+        card.addView(sub);
+
+        compass = new CompassView(this);
+        compass.setQibla(bearing);
+        boolean hasSensor = compassAvailable();
+        compass.setLive(hasSensor);
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(dp(210), dp(210));
+        cp.gravity = Gravity.CENTER_HORIZONTAL;
+        card.addView(compass, cp);
+
+        compassLine = new TextView(this);
+        compassLine.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(12));
+        compassLine.setGravity(Gravity.CENTER);
+        compassLine.setPadding(0, dp(8), 0, 0);
+        compassLine.setTextColor(MUTED);
+        if (!hasSensor) {
+            // No magnetometer: no needle, no pretending. The bearing is the answer.
+            compassLine.setText("البوصلة مش متاحة على الجهاز · القبلة على "
+                    + arabicNumber((int) Math.round(bearing)) + "° من الشمال");
+        } else {
+            compassLine.setText("وجّه الموبايل لحد ما السهم الأخضر يجي عند العلامة");
+        }
+        card.addView(compassLine);
+        return card;
+    }
+
+    private boolean compassAvailable() {
+        SensorManager sm = (SensorManager) getSystemService(SENSOR_SERVICE);
+        if (sm == null) return false;
+        return sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR) != null
+                || (sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) != null
+                && sm.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD) != null);
+    }
+
+    private SensorManager sensors;
+    private float[] gravity, geomagnetic;
+
+    private void startCompass() {
+        stopCompass();
+        if (!compassAvailable()) return;
+        sensors = (SensorManager) getSystemService(SENSOR_SERVICE);
+        Sensor rot = sensors.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
+        if (rot != null) {
+            sensors.registerListener(compassListener, rot, SensorManager.SENSOR_DELAY_UI);
+        } else {
+            sensors.registerListener(compassListener, sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER),
+                    SensorManager.SENSOR_DELAY_UI);
+            sensors.registerListener(compassListener, sensors.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD),
+                    SensorManager.SENSOR_DELAY_UI);
+        }
+    }
+
+    private void stopCompass() {
+        if (sensors != null) sensors.unregisterListener(compassListener);
+        sensors = null;
+        gravity = null;
+        geomagnetic = null;
+    }
+
+    private final SensorEventListener compassListener = new SensorEventListener() {
+        @Override
+        public void onSensorChanged(SensorEvent e) {
+            if (compass == null) return;
+            float deg = Float.NaN;
+            if (e.sensor.getType() == Sensor.TYPE_ROTATION_VECTOR) {
+                float[] r = new float[9], o = new float[3];
+                SensorManager.getRotationMatrixFromVector(r, e.values);
+                SensorManager.getOrientation(r, o);
+                deg = (float) Math.toDegrees(o[0]);
+            } else if (e.sensor.getType() == Sensor.TYPE_ACCELEROMETER) {
+                gravity = e.values.clone();
+            } else if (e.sensor.getType() == Sensor.TYPE_MAGNETIC_FIELD) {
+                geomagnetic = e.values.clone();
+            }
+            if (Float.isNaN(deg) && gravity != null && geomagnetic != null) {
+                float[] r = new float[9], o = new float[3];
+                if (SensorManager.getRotationMatrix(r, null, gravity, geomagnetic)) {
+                    SensorManager.getOrientation(r, o);
+                    deg = (float) Math.toDegrees(o[0]);
+                }
+            }
+            if (Float.isNaN(deg)) return;
+            compass.setHeading(deg);
+            if (compassLine != null) {
+                compassLine.setText(compass.facing()
+                        ? "أنت في اتجاه القبلة"
+                        : "أنت على " + arabicNumber((int) Math.round((deg + 360) % 360)) + "°");
+                compassLine.setTextColor(compass.facing() ? ACCENT : MUTED);
+            }
+        }
+
+        @Override
+        public void onAccuracyChanged(Sensor sensor, int accuracy) { }
+    };
+
+    // ---------- place and method ----------
+
+    private void savePlace() {
+        prefs.edit().putString("placeName", placeName)
+                .putFloat("placeLat", (float) placeLat)
+                .putFloat("placeLon", (float) placeLon)
+                .putInt("methodId", methodId).apply();
+    }
+
+    private void loadPlace() {
+        placeName = prefs.getString("placeName", "القاهرة");
+        placeLat = prefs.getFloat("placeLat", (float) LAT);
+        placeLon = prefs.getFloat("placeLon", (float) LON);
+        methodId = prefs.getInt("methodId", 5);
+    }
+
+    private void pickPlace() {
+        final String[] items = new String[CITIES.length + 1];
+        items[0] = "موقعي الحالي (GPS)";
+        for (int i = 0; i < CITIES.length; i++) items[i + 1] = CITIES[i][0];
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("المكان اللي المواقيت تتحسب له")
+                .setItems(items, (d, which) -> {
+                    if (which == 0) { useMyLocation(); return; }
+                    String[] c = CITIES[which - 1];
+                    placeName = c[0];
+                    placeLat = Double.parseDouble(c[1]);
+                    placeLon = Double.parseDouble(c[2]);
+                    savePlace();
+                    buildPrayer();
+                })
+                .show();
+    }
+
+    private void pickMethod() {
+        final String[] items = new String[Qibla.METHODS.length];
+        for (int i = 0; i < Qibla.METHODS.length; i++) items[i] = Qibla.METHODS[i].ar;
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("طريقة الحساب")
+                .setItems(items, (d, which) -> {
+                    methodId = Qibla.METHODS[which].id;
+                    savePlace();
+                    buildPrayer();
+                })
+                .show();
+    }
+
+    /** Asks for the location permission the first time, then takes one fix. */
+    private void useMyLocation() {
+        if (checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION}, 41);
+            return;
+        }
+        LocationManager lm = (LocationManager) getSystemService(LOCATION_SERVICE);
+        if (lm == null) return;
+        Location last = null;
+        try {
+            last = lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);
+            if (last == null) last = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER);
+        } catch (SecurityException ignored) { }
+        if (last != null) { takeFix(last); return; }
+        try {
+            lm.requestSingleUpdate(LocationManager.NETWORK_PROVIDER, new LocationListener() {
+                @Override public void onLocationChanged(Location l) { takeFix(l); }
+                @Override public void onStatusChanged(String p, int s, android.os.Bundle b) { }
+                @Override public void onProviderEnabled(String p) { }
+                @Override public void onProviderDisabled(String p) { }
+            }, getMainLooper());
+        } catch (SecurityException ignored) { }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
+        super.onRequestPermissionsResult(code, perms, results);
+        if (code == 41) {
+            if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) useMyLocation();
+            else if (status != null) status.setText("من غير إذن الموقع، اختار مدينتك من القايمة");
+        }
+    }
+
+    private void takeFix(Location l) {
+        placeLat = l.getLatitude();
+        placeLon = l.getLongitude();
+        placeName = "موقعي الحالي";
+        try {
+            if (Geocoder.isPresent()) {
+                List<android.location.Address> a = new Geocoder(this, new Locale("ar")).getFromLocation(placeLat, placeLon, 1);
+                if (a != null && !a.isEmpty()) {
+                    android.location.Address ad = a.get(0);
+                    String city = ad.getLocality() != null ? ad.getLocality() : ad.getSubAdminArea();
+                    if (city != null && city.length() > 0) placeName = city;
+                }
+            }
+        } catch (Exception ignored) { }
+        savePlace();
+        buildPrayer();
     }
 
     // ---------- days ----------
@@ -1544,7 +1957,13 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onPause() {
+        stopCompass();
+        super.onPause();
+    }
+
     protected void onDestroy() {
+        stopCompass();
         stopAudio();
         super.onDestroy();
     }
