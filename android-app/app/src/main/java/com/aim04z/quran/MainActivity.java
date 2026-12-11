@@ -129,6 +129,10 @@ public class MainActivity extends Activity {
     private boolean imageMode = true;
     private boolean barsHidden = false;
     private View headerBar, tabBar;
+    /** The reading screen runs without the app's title block, the way a printed mushaf is read. */
+    private boolean headerAllowed = true;
+    private int indexMode = 0;
+    private String indexQuery = "";
     // which screen inside the current tab, so Android back knows where it is
     private static final int SCREEN_READING = 0, SCREEN_INDEX = 1, SCREEN_ABOUT = 2,
             SCREEN_ADHKAR = 3, SCREEN_CHAPTER = 4, SCREEN_PRAYER = 5, SCREEN_DAYS = 6;
@@ -187,21 +191,6 @@ public class MainActivity extends Activity {
         titles.addView(sub);
         header.addView(titles, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        LinearLayout sizeBox = new LinearLayout(this);
-        sizeBox.setOrientation(LinearLayout.HORIZONTAL);
-        sizeBox.setGravity(Gravity.CENTER_VERTICAL);
-        Button minus = sizeButton("أ-");
-        minus.setOnClickListener(v -> changeScale(-0.1f));
-        Button plus = sizeButton("أ+");
-        plus.setOnClickListener(v -> changeScale(0.1f));
-        scaleLabel = new TextView(this);
-        scaleLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        scaleLabel.setTextColor(MUTED);
-        scaleLabel.setPadding(dp(6), 0, dp(6), 0);
-        sizeBox.addView(minus);
-        sizeBox.addView(scaleLabel);
-        sizeBox.addView(plus);
-        header.addView(sizeBox);
         root.addView(header);
         headerBar = header;
 
@@ -379,6 +368,8 @@ public class MainActivity extends Activity {
         else if (i == 1) buildAdhkar();
         else if (i == 2) buildPrayer();
         else buildDays();
+        // the title block belongs to every screen but the reading screen
+        showBars(true);
     }
 
     // ---------- mushaf ----------
@@ -388,29 +379,191 @@ public class MainActivity extends Activity {
     }
 
     /** The surah index: it only jumps into the page view, it is not the reading surface. */
-    private void buildIndex() {
+    private void buildIndex() { buildIndex(indexMode); }
+
+    /**
+     * The way into the text, the way every leading mushaf app does it: jump by surah, by juz or by
+     * page, the places the reader marked, and a search over the ayah text itself.
+     */
+    private void buildIndex(final int mode) {
+        if (data == null) return;
         screen = SCREEN_INDEX;
-        List<String[]> rows = new ArrayList<>();
-        for (Data.Surah s : data.surahs) {
-            rows.add(new String[]{s.ar, s.tr + " · " + arabicNumber(s.ayahCount) + " آية · "
-                    + ("Meccan".equals(s.revelation) ? "مكية" : "مدنية")
-                    + " · صفحة " + arabicNumber(data.pageOfSurah(s.number)), arabicNumber(s.number)});
-        }
-        ListView lv = listOf(new CardAdapter(rows, true));
-        lv.setOnItemClickListener((p, v, pos, id) -> showPage(data.pageOfSurah(pos + 1)));
+        headerAllowed = true;
+        indexMode = mode;
+
         LinearLayout wrap = new LinearLayout(this);
         wrap.setOrientation(LinearLayout.VERTICAL);
         wrap.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        wrap.setBackgroundColor(BG);
+        wrap.setPadding(dp(10), dp(8), dp(10), 0);
+
+        LinearLayout searchRow = new LinearLayout(this);
+        searchRow.setOrientation(LinearLayout.HORIZONTAL);
+        searchRow.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        searchRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        final android.widget.EditText search = new android.widget.EditText(this);
+        search.setSingleLine(true);
+        search.setHint("ابحث في القرآن");
+        search.setText(indexQuery);
+        search.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        search.setTextColor(INK);
+        search.setBackground(rounded(0xFFF7F3E9, STROKE, 14));
+        search.setPadding(dp(12), dp(8), dp(12), dp(8));
+        search.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+        search.setOnEditorActionListener((v, actionId, ev) -> {
+            indexQuery = search.getText().toString().trim();
+            if (!indexQuery.isEmpty()) buildIndex(4);
+            return true;
+        });
+        searchRow.addView(search, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        Button go = navButton("ابحث");
+        go.setOnClickListener(v -> {
+            indexQuery = search.getText().toString().trim();
+            if (!indexQuery.isEmpty()) buildIndex(4);
+        });
+        LinearLayout.LayoutParams goLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        goLp.setMargins(dp(6), 0, 0, 0);
+        searchRow.addView(go, goLp);
+        wrap.addView(searchRow);
+
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        String[] labels = {"السور", "الأجزاء", "الصفحات", "العلامات"};
+        for (int k = 0; k < labels.length; k++) {
+            final int m = k;
+            Button b = navButton(labels[k]);
+            if (k == mode) { b.setTextColor(ACCENT); b.setTypeface(Typeface.DEFAULT_BOLD); }
+            b.setOnClickListener(v -> { indexQuery = ""; buildIndex(m); });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            lp.setMargins(dp(2), dp(6), dp(2), dp(6));
+            row.addView(b, lp);
+        }
+        wrap.addView(row);
+
+        List<String[]> rows = new ArrayList<>();
+        final List<Integer> target = new ArrayList<>();
+        if (mode == 0) {
+            for (Data.Surah su : data.surahs) {
+                rows.add(new String[]{su.ar, su.tr + " · " + arabicNumber(su.ayahCount) + " آية · "
+                        + ("Meccan".equals(su.revelation) ? "مكية" : "مدنية")
+                        + " · صفحة " + arabicNumber(data.pageOfSurah(su.number)), arabicNumber(su.number)});
+                target.add(data.pageOfSurah(su.number));
+            }
+        } else if (mode == 1) {
+            for (int j = 0; j < data.juzStart.length; j++) {
+                int pg = data.pageOf(data.juzStart[j]);
+                String surah = data.surahs.get(data.flat.get(data.juzStart[j] - 1).surah - 1).ar;
+                rows.add(new String[]{"الجزء " + arabicNumber(j + 1),
+                        "يبدأ في صفحة " + arabicNumber(pg) + " · " + surah, arabicNumber(j + 1)});
+                target.add(pg);
+            }
+        } else if (mode == 2) {
+            for (int pg = 1; pg <= data.pageStart.length; pg++) {
+                String surah = data.surahs.get(data.flat.get(data.pageStart[pg - 1] - 1).surah - 1).ar;
+                rows.add(new String[]{"صفحة " + arabicNumber(pg), surah, arabicNumber(pg)});
+                target.add(pg);
+            }
+        } else if (mode == 3) {
+            List<Integer> saved = new ArrayList<>();
+            for (String k : bookmarks()) {
+                int c = k.indexOf(':');
+                if (c <= 0) continue;
+                try {
+                    int su = Integer.parseInt(k.substring(0, c));
+                    int ay = Integer.parseInt(k.substring(c + 1));
+                    if (su >= 1 && su <= data.surahs.size()) {
+                        saved.add(data.surahs.get(su - 1).firstGlobal + ay - 1);
+                    }
+                } catch (NumberFormatException ignored) { }
+            }
+            java.util.Collections.sort(saved);
+            for (int g : saved) {
+                Data.Ayah a = data.flat.get(g - 1);
+                rows.add(new String[]{data.surahs.get(a.surah - 1).ar + " · " + arabicNumber(a.number),
+                        "صفحة " + arabicNumber(data.pageOf(g)), ""});
+                target.add(data.pageOf(g));
+            }
+        } else {
+            String q = fold(indexQuery);
+            if (!q.isEmpty()) {
+                for (Data.Ayah a : data.flat) {
+                    if (fold(a.text).contains(q)) {
+                        rows.add(new String[]{data.surahs.get(a.surah - 1).ar + " · "
+                                + arabicNumber(a.surah) + ":" + arabicNumber(a.number),
+                                a.text.length() > 90 ? a.text.substring(0, 90) + "…" : a.text, ""});
+                        target.add(data.pageOf(a.global));
+                        if (rows.size() >= 200) break;
+                    }
+                }
+            }
+        }
+
+        if (rows.isEmpty()) {
+            TextView none = new TextView(this);
+            none.setText(mode == 4 ? (indexQuery.isEmpty() ? "اكتب كلمة وابحث" : "مفيش نتيجة للبحث")
+                    : "مفيش علامات محفوظة · اضغط مطولًا على آية واختار حفظ علامة");
+            none.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            none.setTextColor(MUTED);
+            none.setGravity(Gravity.CENTER);
+            none.setPadding(dp(16), dp(28), dp(16), 0);
+            wrap.addView(none);
+        }
+
+        ListView lv = listOf(new CardAdapter(rows, true));
+        lv.setOnItemClickListener((pa, v, pos, id) -> showPage(target.get(pos)));
+        wrap.addView(lv, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
         Button about = navButton("عن التطبيق والمصادر");
         about.setOnClickListener(v -> buildAbout());
         wrap.addView(about);
-        wrap.addView(lv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         setContent(wrap);
+        showBars(true);
     }
 
-    /** Every source the app ships, with its licence, in one place. */
+    /** The places the reader marked, as "surah:ayah". */
+    private java.util.Set<String> bookmarks() {
+        return new java.util.HashSet<>(prefs.getStringSet("bookmarks", new java.util.HashSet<>()));
+    }
+
+    private void toggleBookmark(int surah, int ayah) {
+        java.util.Set<String> set = bookmarks();
+        String key = surah + ":" + ayah;
+        if (!set.remove(key)) set.add(key);
+        prefs.edit().putStringSet("bookmarks", set).apply();
+    }
+
+    private boolean isBookmarked(int surah, int ayah) {
+        return bookmarks().contains(surah + ":" + ayah);
+    }
+
+    /** Arabic folded to the letters a reader types: no marks, and the alef and hamza forms unified. */
+    private static String fold(String s) {
+        if (s == null) return "";
+        StringBuilder b = new StringBuilder(s.length());
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c >= 0x064B && c <= 0x0652) continue;
+            if (c >= 0x06D6 && c <= 0x06ED) continue;
+            if (c == 0x0670 || c == 0x0640) continue;
+            if (c == '\u0623' || c == '\u0625' || c == '\u0622' || c == '\u0671') c = '\u0627';
+            else if (c == '\u0649') c = '\u064A';
+            else if (c == '\u0629') c = '\u0647';
+            else if (c == '\u0624') c = '\u0648';
+            else if (c == '\u0626') c = '\u064A';
+            b.append(c);
+        }
+        return b.toString();
+    }
+
     public void buildAbout() {
         screen = SCREEN_ABOUT;
+        headerAllowed = true;
         ScrollView sv = new ScrollView(this);
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -421,6 +574,37 @@ public class MainActivity extends Activity {
         Button back = sizeButton("رجوع");
         back.setOnClickListener(v -> { if (imageMode) showPageImage(page); else buildIndex(); });
         col.addView(back);
+
+        LinearLayout sizeRow = new LinearLayout(this);
+        sizeRow.setOrientation(LinearLayout.HORIZONTAL);
+        sizeRow.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        sizeRow.setGravity(Gravity.CENTER_VERTICAL);
+        sizeRow.setPadding(0, dp(12), 0, 0);
+        TextView sizeTitle = new TextView(this);
+        sizeTitle.setText("حجم خط الأذكار والتفسير");
+        sizeTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        sizeTitle.setTextColor(INK);
+        sizeRow.addView(sizeTitle, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        final TextView sizeValue = new TextView(this);
+        sizeValue.setText(Math.round(scale * 100) + "%");
+        sizeValue.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        sizeValue.setTextColor(MUTED);
+        sizeValue.setPadding(dp(6), 0, dp(6), 0);
+        Button smaller = sizeButton("أ-");
+        smaller.setOnClickListener(v -> {
+            changeScale(-0.1f);
+            sizeValue.setText(Math.round(scale * 100) + "%");
+        });
+        Button bigger = sizeButton("أ+");
+        bigger.setOnClickListener(v -> {
+            changeScale(0.1f);
+            sizeValue.setText(Math.round(scale * 100) + "%");
+        });
+        sizeRow.addView(smaller);
+        sizeRow.addView(sizeValue);
+        sizeRow.addView(bigger);
+        col.addView(sizeRow);
 
         TextView h = new TextView(this);
         h.setText("المصادر والتراخيص");
@@ -466,6 +650,7 @@ public class MainActivity extends Activity {
         }
         sv.addView(col);
         setContent(sv);
+        showBars(true);
     }
 
     private void showPage(int p) {
@@ -475,6 +660,7 @@ public class MainActivity extends Activity {
     /** The printed page of the Madinah Mushaf: the Complex's own artwork, nothing redrawn. */
     private void showPageImage(int p) {
         if (data == null) return;
+        headerAllowed = false;
         final int total = data.pageStart.length;
         page = Math.max(1, Math.min(total, p));
         prefs.edit().putInt("page", page).apply();
@@ -583,7 +769,7 @@ public class MainActivity extends Activity {
         int v = visible ? View.VISIBLE : View.GONE;
         if (topBarRef != null) topBarRef.setVisibility(v);
         if (bottomBarRef != null) bottomBarRef.setVisibility(v);
-        if (headerBar != null) headerBar.setVisibility(v);
+        if (headerBar != null) headerBar.setVisibility(visible && headerAllowed ? View.VISIBLE : View.GONE);
         if (tabBar != null) tabBar.setVisibility(v);
         if (status != null) status.setVisibility(v);
     }
@@ -677,6 +863,21 @@ public class MainActivity extends Activity {
             showAyahPanel(surah, ayah, 0);
         });
         card.addView(tafsir);
+
+        View rule2 = new View(this);
+        rule2.setBackgroundColor(0x14000000);
+        LinearLayout.LayoutParams rlp2 = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(1)));
+        rlp2.leftMargin = dp(14);
+        rlp2.rightMargin = dp(14);
+        card.addView(rule2, rlp2);
+
+        TextView mark = menuItem(isBookmarked(surah, ayah) ? "إزالة العلامة" : "حفظ علامة");
+        mark.setOnClickListener(v -> {
+            toggleBookmark(surah, ayah);
+            dismissAyahMenu();
+        });
+        card.addView(mark);
 
         int hostW = ayahMenuHost.getWidth(), hostH = ayahMenuHost.getHeight();
         int cw = Math.max(dp(120), Math.min(dp(168), hostW - dp(16)));
@@ -1176,6 +1377,7 @@ public class MainActivity extends Activity {
 
     private void buildAdhkar() {
         screen = SCREEN_ADHKAR;
+        headerAllowed = true;
         final Map<Integer, List<Data.Dhikr>> byChapter = new LinkedHashMap<>();
         for (Data.Dhikr k : data.adhkar) {
             List<Data.Dhikr> l = byChapter.get(k.chapter);
@@ -1208,6 +1410,7 @@ public class MainActivity extends Activity {
     }
 
     private void showChapter(final List<Data.Dhikr> entries) {
+        headerAllowed = true;
         screen = SCREEN_CHAPTER;
         ScrollView sv = new ScrollView(this);
         LinearLayout col = new LinearLayout(this);
@@ -1259,12 +1462,14 @@ public class MainActivity extends Activity {
         }
         sv.addView(col);
         setContent(sv);
+        showBars(true);
     }
 
     // ---------- prayer ----------
 
     private void buildPrayer() {
         screen = SCREEN_PRAYER;
+        headerAllowed = true;
         Calendar now = Calendar.getInstance(TimeZone.getTimeZone(TZ_ID));
         int y = now.get(Calendar.YEAR), m = now.get(Calendar.MONTH) + 1, d = now.get(Calendar.DAY_OF_MONTH);
         Qibla.Method method = Qibla.method(methodId);
@@ -1775,6 +1980,7 @@ public class MainActivity extends Activity {
 
     private void buildDays() {
         screen = SCREEN_DAYS;
+        headerAllowed = true;
         Calendar now = Calendar.getInstance(TimeZone.getTimeZone(TZ_ID));
         String today = String.format(java.util.Locale.US, "%04d-%02d-%02d",
                 now.get(Calendar.YEAR), now.get(Calendar.MONTH) + 1, now.get(Calendar.DAY_OF_MONTH));
