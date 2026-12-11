@@ -20,6 +20,8 @@ public class AdhanService extends Service {
 
     public static final String CHANNEL_ADHAN = "adhan";
     public static final String CHANNEL_REMINDER = "adhan_reminder";
+    /** Used when the system refuses a foreground service, so the adhan still sounds. */
+    public static final String CHANNEL_FALLBACK = "adhan_alarm";
     public static final int NOTIFICATION_ID = 0x0AD4A;
 
     private static volatile boolean playing = false;
@@ -44,6 +46,14 @@ public class AdhanService extends Service {
                 NotificationManager.IMPORTANCE_DEFAULT);
         reminder.setDescription("تنبيه صامت قبل الأذان بدقايق");
         nm.createNotificationChannel(reminder);
+
+        NotificationChannel fallback = new NotificationChannel(CHANNEL_FALLBACK, "الأذان (احتياطي)",
+                NotificationManager.IMPORTANCE_HIGH);
+        fallback.setDescription("بيشغل الأذان من الإشعار لو النظام رفض يشغل الخدمة في الخلفية");
+        fallback.setSound(android.net.Uri.parse("android.resource://" + c.getPackageName() + "/" + R.raw.adhan),
+                new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
+        nm.createNotificationChannel(fallback);
     }
 
     @Override

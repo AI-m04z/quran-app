@@ -30,15 +30,40 @@ public class AdhanReceiver extends BroadcastReceiver {
                 Intent play = new Intent(ctx, AdhanService.class)
                         .setAction(AdhanSchedule.ACTION_ADHAN)
                         .putExtra("prayer", prayer);
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    ctx.startForegroundService(play);
-                } else {
-                    ctx.startService(play);
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        ctx.startForegroundService(play);
+                    } else {
+                        ctx.startService(play);
+                    }
+                } catch (Exception e) {
+                    // Android 12 and later refuse a foreground service started from the background
+                    // unless the alarm was exact. The adhan still sounds, from the notification.
+                    postFallback(ctx, prayer);
                 }
             }
         }
         // whatever happened, the next prayer needs its alarm
         AdhanSchedule.scheduleNext(ctx);
+    }
+
+    /** The adhan as a notification with the recording as its sound, when the service is refused. */
+    private void postFallback(Context ctx, int prayer) {
+        NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) return;
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags |= PendingIntent.FLAG_IMMUTABLE;
+        PendingIntent open = PendingIntent.getActivity(ctx, 4, new Intent(ctx, MainActivity.class), flags);
+        String name = prayer >= 0 && prayer < AdhanTimes.NAMES_AR.length ? AdhanTimes.NAMES_AR[prayer] : "";
+        Notification.Builder b = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                ? new Notification.Builder(ctx, AdhanService.CHANNEL_FALLBACK)
+                : new Notification.Builder(ctx);
+        b.setContentTitle("حان الآن وقت أذان " + name)
+                .setContentText("الله أكبر")
+                .setSmallIcon(R.drawable.ic_adhan)
+                .setContentIntent(open)
+                .setAutoCancel(true);
+        nm.notify(0x0AD4C + Math.max(0, prayer), b.build());
     }
 
     private void remind(Context ctx, int prayer) {

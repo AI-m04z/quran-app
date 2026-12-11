@@ -65,6 +65,16 @@ public class Prayer {
         if (Double.isNaN(hours)) return "--:--";
         int total = (int) Math.round(hours * 60.0);
         total = ((total % 1440) + 1440) % 1440;
-        return String.format(java.util.Locale.US, "%02d:%02d", total / 60, total % 60);
+        return arabicDigits(String.format(java.util.Locale.US, "%02d:%02d", total / 60, total % 60));
+    }
+
+    /** The app writes numbers in Arabic-Indic digits everywhere, prayer times included. */
+    private static String arabicDigits(String s) {
+        StringBuilder b = new StringBuilder(s.length());
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            b.append(c >= '0' && c <= '9' ? (char) ('\u0660' + (c - '0')) : c);
+        }
+        return b.toString();
     }
 }
