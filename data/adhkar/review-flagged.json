@@ -1,0 +1,158 @@
+{
+ "note": "Entries where two independent editions of Hisn al-Muslim disagree on the Arabic beyond a 0.9 similarity. Not to be called verified until a person reads them.",
+ "count": 19,
+ "entries": [
+  {
+   "hisn_number": 31,
+   "slug": "beginning-of-the-prayer-5",
+   "similarity": 0.731,
+   "opendua_chars": 98,
+   "hisnmuslim_chars": 170,
+   "reason": "OpenDua and hisnmuslim.com differ in wording, or split instruction from recitation differently. Needs a human read before it is called verified."
+  },
+  {
+   "hisn_number": 74,
+   "slug": "istikharah-seeking-allahs-counsel",
+   "similarity": 0.433,
+   "opendua_chars": 641,
+   "hisnmuslim_chars": 693,
+   "reason": "OpenDua and hisnmuslim.com differ in wording, or split instruction from recitation differently. Needs a human read before it is called verified."
+  },
+  {
+   "hisn_number": 77,
+   "slug": "morning-and-evening-3",
+   "similarity": 0.775,
+   "opendua_chars": 531,
+   "hisnmuslim_chars": 403,
+   "reason": "OpenDua and hisnmuslim.com differ in wording, or split instruction from recitation differently. Needs a human read before it is called verified."
+  },
+  {
+   "hisn_number": 80,
+   "slug": "morning-and-evening-6",
+   "similarity": 0.678,
+   "opendua_chars": 247,
+   "hisnmuslim_chars": 163,
+   "reason": "OpenDua and hisnmuslim.com differ in wording, or split instruction from recitation differently. Needs a human read before it is called verified."
+  },
+  {
+   "hisn_number": 81,
+   "slug": "morning-and-evening-7",
+   "similarity": 0.713,
+   "opendua_chars": 163,
+   "hisnmuslim_chars": 112,
+   "reason": "OpenDua and hisnmuslim.com differ in wording, or split instruction from recitation differently. Needs a human read before it is called verified."
+  },
+  {
+   "hisn_number": 89,
+   "slug": "morning-and-evening-15",
+   "similarity": 0.707,
+   "opendua_chars": 265,
+   "hisnmuslim_chars": 278,
+   "reason": "OpenDua and hisnmuslim.com differ in wording, or split instruction from recitation differently. Needs a human read before it is called verified."
+  },
+  {
+   "hisn_number": 90,
+   "slug": "morning-and-evening-16",
+   "similarity": 0.716,
+   "opendua_chars": 271,
+   "hisnmuslim_chars": 173,
+   "reason": "OpenDua and hisnmuslim.com differ in wording, or split instruction from recitation differently. Needs a human read before it is called verified."
+  },
+  {
+   "hisn_number": 106,
+   "slug": "before-sleeping-8",
+   "similarity": 0.577,
+   "opendua_chars": 30,
+   "hisnmuslim_chars": 74,
+   "reason": "OpenDua and hisnmuslim.com differ in wording, or split instruction from recitation differently. Needs a human read before it is called verified."
+  },
+  {
+   "hisn_number": 119,
+   "slug": "immediately-following-the-witr-prayer",
+   "similarity": 0.612,
+   "opendua_chars": 37,
+   "hisnmuslim_chars": 84,
+   "reason": "OpenDua and hisnmuslim.com differ in wording, or split instruction from recitation differently. Needs a human read before it is called verified."
+  },
+  {
+   "hisn_number": 178,
+   "slug": "before-eating-1",
+   "similarity": 0.564,
+   "opendua_chars": 31,
+   "hisnmuslim_chars": 79,
+   "reason": "OpenDua and hisnmuslim.com differ in wording, or split instruction from recitation differently. Needs a human read before it is called verified."
+  },
+  {
+   "hisn_number": 179,
+   "slug": "before-eating-2",
+   "similarity": 0.711,
+   "opendua_chars": 64,
+   "hisnmuslim_chars": 116,
+   "reason": "OpenDua and hisnmuslim.com differ in wording, or split instruction from recitation differently. Needs a human read before it is called verified."
+  },
+  {
+   "hisn_number": 188,
+   "slug": "sneezing",
+   "similarity": 0.55,
+   "opendua_chars": 44,
+   "hisnmuslim_chars": 116,
+   "reason": "OpenDua and hisnmuslim.com differ in wording, or split instruction from recitation differently. Needs a human read before it is called verified."
+  },
+  {
+   "hisn_number": 207,
+   "slug": "traveling",
+   "similarity": 0.615,
+   "opendua_chars": 658,
+   "hisnmuslim_chars": 370,
+   "reason": "OpenDua and hisnmuslim.com differ in wording, or split instruction from recitation differently. Needs a human read before it is called verified."
+  },
+  {
+   "hisn_number": 218,
+   "slug": "if-something-happens-to-please-you-or-to-displease-you",
+   "similarity": 0.582,
+   "opendua_chars": 55,
+   "hisnmuslim_chars": 134,
+   "reason": "OpenDua and hisnmuslim.com differ in wording, or split instruction from recitation differently. Needs a human read before it is called verified."
+  },
+  {
+   "hisn_number": 236,
+   "slug": "while-standing-at-safa-and-marwah",
+   "similarity": 0.227,
+   "opendua_chars": 77,
+   "hisnmuslim_chars": 382,
+   "reason": "OpenDua and hisnmuslim.com differ in wording, or split instruction from recitation differently. Needs a human read before it is called verified."
+  },
+  {
+   "hisn_number": 243,
+   "slug": "when-you-feel-a-pain-in-your-body",
+   "similarity": 0.639,
+   "opendua_chars": 46,
+   "hisnmuslim_chars": 98,
+   "reason": "OpenDua and hisnmuslim.com differ in wording, or split instruction from recitation differently. Needs a human read before it is called verified."
+  },
+  {
+   "hisn_number": 262,
+   "slug": "excellence-of-remembering-allah-9",
+   "similarity": 0.758,
+   "opendua_chars": 163,
+   "hisnmuslim_chars": 267,
+   "reason": "OpenDua and hisnmuslim.com differ in wording, or split instruction from recitation differently. Needs a human read before it is called verified."
+  },
+  {
+   "hisn_number": 264,
+   "slug": "excellence-of-remembering-allah-11",
+   "similarity": 0.649,
+   "opendua_chars": 25,
+   "hisnmuslim_chars": 52,
+   "reason": "OpenDua and hisnmuslim.com differ in wording, or split instruction from recitation differently. Needs a human read before it is called verified."
+  },
+  {
+   "hisn_number": 265,
+   "slug": "excellence-of-remembering-allah-12",
+   "similarity": 0.881,
+   "opendua_chars": 74,
+   "hisnmuslim_chars": 94,
+   "reason": "OpenDua and hisnmuslim.com differ in wording, or split instruction from recitation differently. Needs a human read before it is called verified."
+  }
+ ]
+}

@@ -1,0 +1,15 @@
+{
+ "edition": "tanzil-uthmani-1.1",
+ "text_sha256": "bf4f57b968d03f4131c070b1e285da9be0e0a108a21c910e872801ca273312c8",
+ "expected": {
+  "surahs": 114,
+  "ayahs": 6236,
+  "juz": 30,
+  "pages": 604,
+  "sajdas": 15,
+  "audio_files": 6236,
+  "adhkar_entries": 267,
+  "adhkar_chapters": 132
+ },
+ "app_contract": "The app must assert every number above, and the hash of the text it ships, before it renders a single ayah. If any value differs, it must refuse to show the mushaf and say the data failed its check. A missing check is worse than a crash: a wrong ayah is not recoverable by an update."
+}

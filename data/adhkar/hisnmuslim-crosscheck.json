@@ -1,0 +1,1610 @@
+{
+ "source": "https://www.hisnmuslim.com/api/ar/{chapter}.json",
+ "fetched_for": "Hisn al-Muslim entry numbering, repeat counts, and a hash of a second, independent copy of the Arabic for comparison",
+ "text_policy": "The text itself is deliberately not stored here: hisnmuslim.com publishes no licence, so this repo keeps only a hash and a length, which is enough to re-run the comparison but is not a copy of their content.",
+ "entry_count": 267,
+ "entries": {
+  "1": {
+   "chapter": "أذكار الاستيقاظ من النوم",
+   "repeat": 1,
+   "normalized_chars": 48,
+   "normalized_sha256": "97d1d3057e152d122603825420c3afe056723d1cd6aab92b823b159734b7f781"
+  },
+  "2": {
+   "chapter": "أذكار الاستيقاظ من النوم",
+   "repeat": 1,
+   "normalized_chars": 170,
+   "normalized_sha256": "7ce2d4450c35c92a68009a7bcf343e1ed8cf5977ddda4332a095f3120bf7b4df"
+  },
+  "3": {
+   "chapter": "أذكار الاستيقاظ من النوم",
+   "repeat": 1,
+   "normalized_chars": 56,
+   "normalized_sha256": "9d288fd7f2ae3c581f223573c795ece38d900b4d58facfcfcd5748a17ad2252a"
+  },
+  "4": {
+   "chapter": "أذكار الاستيقاظ من النوم",
+   "repeat": 1,
+   "normalized_chars": 1057,
+   "normalized_sha256": "04792c4af74761780e245b3f026c9a308136e112e23c67797683fe30328e993b"
+  },
+  "5": {
+   "chapter": "دعاء ُلبْس الثوب",
+   "repeat": 1,
+   "normalized_chars": 61,
+   "normalized_sha256": "921ea52cbd03aee9e1dfe27536afd77468fc78200aa3f58e0662c0533c107421"
+  },
+  "6": {
+   "chapter": "دعاء ُلبْس الثوب الجديد",
+   "repeat": 1,
+   "normalized_chars": 85,
+   "normalized_sha256": "a0f36975d1d2cc33157121aa1b19c55adaa6cd40d5cd29b899c129b5db8f4778"
+  },
+  "7": {
+   "chapter": "الدعاء لمن لبس ثوبا جديدا",
+   "repeat": 1,
+   "normalized_chars": 21,
+   "normalized_sha256": "7a29ceebf2786cfd75f33eff063fe7c046cfb10df956d563e5c7dcfde6dc40a6"
+  },
+  "8": {
+   "chapter": "الدعاء لمن لبس ثوبا جديدا",
+   "repeat": 1,
+   "normalized_chars": 30,
+   "normalized_sha256": "3eaf1af74fbccc570ff294bca1772d4b902d20476c5e5a2b30c962bc3e605433"
+  },
+  "9": {
+   "chapter": "ما يقول إذا وضع ثوبه",
+   "repeat": 1,
+   "normalized_chars": 8,
+   "normalized_sha256": "6914c9dd73d24154e58fa0af00e5bddd93f9cc1b6f49672abb43ef835e15a604"
+  },
+  "10": {
+   "chapter": "دعاء دخول الخلاء",
+   "repeat": 1,
+   "normalized_chars": 44,
+   "normalized_sha256": "ff3fb0cd0745288fa0278be6d14a021efc66b7c84e2b5289f9900d3120d4e5d1"
+  },
+  "11": {
+   "chapter": "دعاء الخروج من الخلاء",
+   "repeat": 1,
+   "normalized_chars": 6,
+   "normalized_sha256": "edabd9fd3b83eb963066d69478b248cebae6eddfc9bd138b1822911314ef322e"
+  },
+  "12": {
+   "chapter": "الذكر قبل الوضوء",
+   "repeat": 1,
+   "normalized_chars": 8,
+   "normalized_sha256": "6914c9dd73d24154e58fa0af00e5bddd93f9cc1b6f49672abb43ef835e15a604"
+  },
+  "13": {
+   "chapter": "الذكر بعد الفراغ من الوضوء",
+   "repeat": 1,
+   "normalized_chars": 66,
+   "normalized_sha256": "688a24129a75e49e5c65de8f3c7d1ddd4c5c872ab61333d75dc52fd416d7cb43"
+  },
+  "14": {
+   "chapter": "الذكر بعد الفراغ من الوضوء",
+   "repeat": 1,
+   "normalized_chars": 45,
+   "normalized_sha256": "955974f235ecba7878945d01fc5a22821e7e87aa3f7c1c225ee18cc72a1f3a0b"
+  },
+  "15": {
+   "chapter": "الذكر بعد الفراغ من الوضوء",
+   "repeat": 1,
+   "normalized_chars": 61,
+   "normalized_sha256": "78196f3cb107301604760ace3e161afac981726a0b9c6e7cd9f30632ed3c85a1"
+  },
+  "16": {
+   "chapter": "الذكر عند الخروج من المنزل",
+   "repeat": 1,
+   "normalized_chars": 49,
+   "normalized_sha256": "886df0f90ef6966f9bb78c8ac4aa0efc1be8871d2bdb1455f918bf9fd0edaef0"
+  },
+  "17": {
+   "chapter": "الذكر عند الخروج من المنزل",
+   "repeat": 1,
+   "normalized_chars": 81,
+   "normalized_sha256": "ab7be59decebfee77040ca2726ac96074d17884821c72110bb519d8692a46199"
+  },
+  "18": {
+   "chapter": "الذكر عند دخول المنزل",
+   "repeat": 1,
+   "normalized_chars": 70,
+   "normalized_sha256": "fb7f6f298cd573f98a3cd2ee2fb6c94b6fd4294a00a1f1fd9cc2eb9ad336a6e8"
+  },
+  "19": {
+   "chapter": "دعاء الذهاب إلى المسجد",
+   "repeat": 1,
+   "normalized_chars": 409,
+   "normalized_sha256": "e6e976e51e71b5517f3470dd512123416e3bb1ca686f0edf1f6ee92dc495f052"
+  },
+  "20": {
+   "chapter": "دعاء دخول المسجد",
+   "repeat": 1,
+   "normalized_chars": 153,
+   "normalized_sha256": "dcea5602ae5202deb15ff4234ef891dcc22b6a9d77e1f9e0e7c6f50d52917c14"
+  },
+  "21": {
+   "chapter": "دعاء الخروج من المسجد",
+   "repeat": 1,
+   "normalized_chars": 117,
+   "normalized_sha256": "6ebe5bf6f1b3e3f226dec1588cd1295d10d4001b1924a48e905efabb37eb7f1e"
+  },
+  "22": {
+   "chapter": "أذكار الآذان",
+   "repeat": 1,
+   "normalized_chars": 90,
+   "normalized_sha256": "e5ff2c8145ebc5553d1248d47b14f08790abe2f07eae5b0dd61c10591766f77f"
+  },
+  "23": {
+   "chapter": "أذكار الآذان",
+   "repeat": 1,
+   "normalized_chars": 139,
+   "normalized_sha256": "51a478f256d69451419752b979c715bbfc9098f9dc8703d851864541e49096f3"
+  },
+  "24": {
+   "chapter": "أذكار الآذان",
+   "repeat": 1,
+   "normalized_chars": 59,
+   "normalized_sha256": "f5fd9f398b0eed6a38648babf0dcf43856dd0b9350e834e44bca851ecee69f02"
+  },
+  "25": {
+   "chapter": "أذكار الآذان",
+   "repeat": 1,
+   "normalized_chars": 124,
+   "normalized_sha256": "54403e94ad083f6b40129f9e519ecda073acf43540d7f4093dfd7c967f02f232"
+  },
+  "26": {
+   "chapter": "أذكار الآذان",
+   "repeat": 1,
+   "normalized_chars": 54,
+   "normalized_sha256": "13bc78e53d6777dfc83a8ddc2868b0070076096158247c4991a450cf96dfa66f"
+  },
+  "27": {
+   "chapter": "دعاء الاستفتاح",
+   "repeat": 1,
+   "normalized_chars": 152,
+   "normalized_sha256": "c356cf83582758bd5eca90dfc061fef095fd322ce3c4f40ec9b25499423578d6"
+  },
+  "28": {
+   "chapter": "دعاء الاستفتاح",
+   "repeat": 1,
+   "normalized_chars": 55,
+   "normalized_sha256": "8237b957217fe5ebb9a4577f19d4fbc6f09884f42f94b412724e4774c5e8ee3d"
+  },
+  "29": {
+   "chapter": "دعاء الاستفتاح",
+   "repeat": 1,
+   "normalized_chars": 442,
+   "normalized_sha256": "a828e240cadb164570569e50350f6986b0b9e06f89bab1c9c65eb41e2c62fcdc"
+  },
+  "30": {
+   "chapter": "دعاء الاستفتاح",
+   "repeat": 1,
+   "normalized_chars": 183,
+   "normalized_sha256": "30eba82660008159bd378cb006da6daef84f8630332b1f8d0bb9a03420a83d55"
+  },
+  "31": {
+   "chapter": "دعاء الاستفتاح",
+   "repeat": 1,
+   "normalized_chars": 170,
+   "normalized_sha256": "6e1d6126fabb0f6cb4ff057d3d9012307c0e816262d3394e6ce4d804cd60066b"
+  },
+  "32": {
+   "chapter": "دعاء الاستفتاح",
+   "repeat": 1,
+   "normalized_chars": 550,
+   "normalized_sha256": "094a3224b7acc3f9372a494f5a357e21c21faa338c4a48f0dc9771194b7d5e61"
+  },
+  "33": {
+   "chapter": "دعاء الركوع",
+   "repeat": 3,
+   "normalized_chars": 26,
+   "normalized_sha256": "d8ab281eca69ffba2c52bff3201325f8c0f8ccf35fc9618271ab8fa4a7fbc7ef"
+  },
+  "34": {
+   "chapter": "دعاء الركوع",
+   "repeat": 1,
+   "normalized_chars": 38,
+   "normalized_sha256": "073628c14d8a9c14456377571da1473f28a6dd6ff1ff0f37f286618cc0c4d160"
+  },
+  "35": {
+   "chapter": "دعاء الركوع",
+   "repeat": 1,
+   "normalized_chars": 28,
+   "normalized_sha256": "29fac2764952002e036551f084c4b95fd56f9a30dce48e8ebe3b00e343adfdf2"
+  },
+  "36": {
+   "chapter": "دعاء الركوع",
+   "repeat": 1,
+   "normalized_chars": 86,
+   "normalized_sha256": "09c9e63ad7f59dbdb9e7b7da635cb95326717d7be4fbd88c6a7496bde0c8e753"
+  },
+  "37": {
+   "chapter": "دعاء الركوع",
+   "repeat": 1,
+   "normalized_chars": 43,
+   "normalized_sha256": "0ee714073e0836e571126e7531df259eeb0517078c43253c28ca10481b9e4931"
+  },
+  "38": {
+   "chapter": "دعاء الرفع من الركوع",
+   "repeat": 1,
+   "normalized_chars": 17,
+   "normalized_sha256": "a21b496c5b54b7f5f81b9856d81eea3535122a289f2dd9d552e3851d05566bb4"
+  },
+  "39": {
+   "chapter": "دعاء الرفع من الركوع",
+   "repeat": 1,
+   "normalized_chars": 41,
+   "normalized_sha256": "9dd812a52189ee3b82bb7cb6d78dad2ac1c0d23d912f07ceab584fef4438be1a"
+  },
+  "40": {
+   "chapter": "دعاء الرفع من الركوع",
+   "repeat": 1,
+   "normalized_chars": 172,
+   "normalized_sha256": "21ac199ada2c455232dcfb5b80d7cafcacf1e3a5c10b4205102c23a44977c63a"
+  },
+  "41": {
+   "chapter": "دعاء السجود",
+   "repeat": 3,
+   "normalized_chars": 26,
+   "normalized_sha256": "1c9c250a7706de044bcdd5501138f9a96d4cc489b54fad89a1aadb20932c81cc"
+  },
+  "42": {
+   "chapter": "دعاء السجود",
+   "repeat": 1,
+   "normalized_chars": 38,
+   "normalized_sha256": "073628c14d8a9c14456377571da1473f28a6dd6ff1ff0f37f286618cc0c4d160"
+  },
+  "43": {
+   "chapter": "دعاء السجود",
+   "repeat": 1,
+   "normalized_chars": 28,
+   "normalized_sha256": "29fac2764952002e036551f084c4b95fd56f9a30dce48e8ebe3b00e343adfdf2"
+  },
+  "44": {
+   "chapter": "دعاء السجود",
+   "repeat": 1,
+   "normalized_chars": 97,
+   "normalized_sha256": "c0ad4145b91526fe6d151863b7af77652b388c41f293c2bfcb130a46a9cf3e88"
+  },
+  "45": {
+   "chapter": "دعاء السجود",
+   "repeat": 1,
+   "normalized_chars": 43,
+   "normalized_sha256": "0ee714073e0836e571126e7531df259eeb0517078c43253c28ca10481b9e4931"
+  },
+  "46": {
+   "chapter": "دعاء السجود",
+   "repeat": 1,
+   "normalized_chars": 57,
+   "normalized_sha256": "23d2987e6b059d1d8825af47e8b89c15f2233c4d97d753aeeccc11e246620180"
+  },
+  "47": {
+   "chapter": "دعاء السجود",
+   "repeat": 1,
+   "normalized_chars": 102,
+   "normalized_sha256": "ff7176ad7eed9bb8f371bc94cec1552547969fe079031f4fb21f3a82ceaf14fa"
+  },
+  "48": {
+   "chapter": "دعاء الجلسة بين السجدتين",
+   "repeat": 1,
+   "normalized_chars": 21,
+   "normalized_sha256": "6e79424adea0dcf3cc96b2347888ccf97cc0c7b94982d31518d5270d3e6fd10d"
+  },
+  "49": {
+   "chapter": "دعاء الجلسة بين السجدتين",
+   "repeat": 1,
+   "normalized_chars": 59,
+   "normalized_sha256": "6a735c45cc93f59e71d5c0d3a518890f6f5a70033c5b181583bf5f34dcc2277e"
+  },
+  "50": {
+   "chapter": "دعاء سجود التلاوة",
+   "repeat": 1,
+   "normalized_chars": 71,
+   "normalized_sha256": "9887d1bb38e4cc8e7a5b3b2b078db7ab000d2144955a840f06ab02244adaf899"
+  },
+  "51": {
+   "chapter": "دعاء سجود التلاوة",
+   "repeat": 1,
+   "normalized_chars": 102,
+   "normalized_sha256": "736bdefd1901b4e0f227af1cdea31a7612f0035aa439055da2dd2de29b5840c6"
+  },
+  "52": {
+   "chapter": "التشهد",
+   "repeat": 1,
+   "normalized_chars": 159,
+   "normalized_sha256": "4a9767081c6f8e400ede4d7986d6acf1f0afd3c75c690685bd91ff981493d67e"
+  },
+  "53": {
+   "chapter": "الصلاة على النبي بعد التشهد",
+   "repeat": 1,
+   "normalized_chars": 166,
+   "normalized_sha256": "ffb527dcc992a876c8fb4041b4022e34c2d00bc51b7ea46139d00d7f6ce4b03c"
+  },
+  "54": {
+   "chapter": "الصلاة على النبي بعد التشهد",
+   "repeat": 1,
+   "normalized_chars": 133,
+   "normalized_sha256": "cdf3684a784232e3577768d1fe03f15ca335262b05944db435cea3e01edb32af"
+  },
+  "55": {
+   "chapter": "الدعاء بعد التشهد الأخير قبل السلام",
+   "repeat": 1,
+   "normalized_chars": 95,
+   "normalized_sha256": "4253918e280924d0b993ffa78529c520345533773cfb4984fff6f2c3b5600d3c"
+  },
+  "56": {
+   "chapter": "الدعاء بعد التشهد الأخير قبل السلام",
+   "repeat": 1,
+   "normalized_chars": 130,
+   "normalized_sha256": "5421a3feeacba61f91ac2f78a2dccd947b4484f2677fa7553f079a9d30c73af5"
+  },
+  "57": {
+   "chapter": "الدعاء بعد التشهد الأخير قبل السلام",
+   "repeat": 1,
+   "normalized_chars": 107,
+   "normalized_sha256": "5efc0a74e99f34329f32356a5705f8996e889b7301e993c6d4955674c7ce8238"
+  },
+  "58": {
+   "chapter": "الدعاء بعد التشهد الأخير قبل السلام",
+   "repeat": 1,
+   "normalized_chars": 118,
+   "normalized_sha256": "41f9ef05b783bbab815ad1d13edaf5e9242eeff432311af20d381f07e62be5bb"
+  },
+  "59": {
+   "chapter": "الدعاء بعد التشهد الأخير قبل السلام",
+   "repeat": 1,
+   "normalized_chars": 37,
+   "normalized_sha256": "a9d649b5634b72c57f2709221f895446cf3fa24c972f8dc47c2ab19cc12aabdd"
+  },
+  "60": {
+   "chapter": "الدعاء بعد التشهد الأخير قبل السلام",
+   "repeat": 1,
+   "normalized_chars": 114,
+   "normalized_sha256": "9ff0c0042fb9602b15a81662c52f3c803c3bc01023bda14f88a253a4e1e0bdfc"
+  },
+  "61": {
+   "chapter": "الدعاء بعد التشهد الأخير قبل السلام",
+   "repeat": 1,
+   "normalized_chars": 39,
+   "normalized_sha256": "a5082adf013a38dbaf0f935f32fdd09ee71fbbdc130997f44db475999233bf18"
+  },
+  "62": {
+   "chapter": "الدعاء بعد التشهد الأخير قبل السلام",
+   "repeat": 1,
+   "normalized_chars": 411,
+   "normalized_sha256": "2d4e8e3cafc05c61eec87fbb5803c55e8bfd11aeb2367b135c273c15e4234d53"
+  },
+  "63": {
+   "chapter": "الدعاء بعد التشهد الأخير قبل السلام",
+   "repeat": 1,
+   "normalized_chars": 127,
+   "normalized_sha256": "cf043774cb497688819c95918c6b8bc58ff6c55261400fcffd98c6c8ceabe183"
+  },
+  "64": {
+   "chapter": "الدعاء بعد التشهد الأخير قبل السلام",
+   "repeat": 1,
+   "normalized_chars": 159,
+   "normalized_sha256": "cf2d86452a5cd1640215cfa2418a13332565914be2474894a061a4848f1249d6"
+  },
+  "65": {
+   "chapter": "الدعاء بعد التشهد الأخير قبل السلام",
+   "repeat": 1,
+   "normalized_chars": 106,
+   "normalized_sha256": "7a01398747c5614e13a34fcf72976e289aa0e686971708b7a1f8d0654148fe73"
+  },
+  "66": {
+   "chapter": "الأذكار بعد السلام من الصلاة",
+   "repeat": 1,
+   "normalized_chars": 75,
+   "normalized_sha256": "3187c8bd2c004fe9b9d53682c4719e5289dca4e16e6fafd8448e87c46803392f"
+  },
+  "67": {
+   "chapter": "الأذكار بعد السلام من الصلاة",
+   "repeat": 1,
+   "normalized_chars": 144,
+   "normalized_sha256": "a191d6aa8b3499e624b049135819c6e5f3a6803f7a00165e91103690870785dc"
+  },
+  "68": {
+   "chapter": "الأذكار بعد السلام من الصلاة",
+   "repeat": 1,
+   "normalized_chars": 215,
+   "normalized_sha256": "b970d70efbeda7c47ec623b027225f22c985544fe99dfec3a14add0a55e35487"
+  },
+  "69": {
+   "chapter": "الأذكار بعد السلام من الصلاة",
+   "repeat": 33,
+   "normalized_chars": 117,
+   "normalized_sha256": "27166bb1c943913c5365e127fd5d06fe7f42bd5ee4bc4014593afb6c98b68113"
+  },
+  "70": {
+   "chapter": "الأذكار بعد السلام من الصلاة",
+   "repeat": 1,
+   "normalized_chars": 338,
+   "normalized_sha256": "1c716ba5c00a8e0b1b4d3a5810e3a0ff0a58a57407198fcbca4ec5018cc42653"
+  },
+  "71": {
+   "chapter": "الأذكار بعد السلام من الصلاة",
+   "repeat": 1,
+   "normalized_chars": 248,
+   "normalized_sha256": "b4769ff20fccecbba8da835d202621f342947149e56a3e940d036344f82278ee"
+  },
+  "72": {
+   "chapter": "الأذكار بعد السلام من الصلاة",
+   "repeat": 10,
+   "normalized_chars": 113,
+   "normalized_sha256": "60a912fa6a5075f73702781d83014e038669b1cb1fd55fa0db7b56280c10f662"
+  },
+  "73": {
+   "chapter": "الأذكار بعد السلام من الصلاة",
+   "repeat": 1,
+   "normalized_chars": 75,
+   "normalized_sha256": "b3be42c487afe597c47b267152b6d76071b1780e871b3b98b3216da81c9eac2a"
+  },
+  "74": {
+   "chapter": "دعاء صلاة الاستخارة",
+   "repeat": 1,
+   "normalized_chars": 693,
+   "normalized_sha256": "f00dc982e11358bff1acb809b3fdc504e4538c76963d3f5ebbd17bd7e96f05a4"
+  },
+  "75": {
+   "chapter": "أذكار الصباح والمساء",
+   "repeat": 1,
+   "normalized_chars": 265,
+   "normalized_sha256": "b11602931b6f27ec7c4977f00b05c3709f1de61254b2ddb063442805f23590f8"
+  },
+  "76": {
+   "chapter": "أذكار الصباح والمساء",
+   "repeat": 3,
+   "normalized_chars": 337,
+   "normalized_sha256": "88ca4a8935b1dba844055a670f79e3efff3ef54098a04ead2c0189a73dda4c60"
+  },
+  "77": {
+   "chapter": "أذكار الصباح والمساء",
+   "repeat": 1,
+   "normalized_chars": 403,
+   "normalized_sha256": "d5160fdac9ae028283fac36a7c84f3ac859946b4bfab62f5c79c22da55589750"
+  },
+  "78": {
+   "chapter": "أذكار الصباح والمساء",
+   "repeat": 1,
+   "normalized_chars": 129,
+   "normalized_sha256": "3a2bf0c873f8f90d7639b27c10829056833362f623834b7b75461ca495d67e46"
+  },
+  "79": {
+   "chapter": "أذكار الصباح والمساء",
+   "repeat": 1,
+   "normalized_chars": 165,
+   "normalized_sha256": "8755f66d9e3ccb4b0d48c0b6b1f14284ddb93b862cf7a81c0f812606df0f5edb"
+  },
+  "80": {
+   "chapter": "أذكار الصباح والمساء",
+   "repeat": 4,
+   "normalized_chars": 163,
+   "normalized_sha256": "7547acd4e4c1950446db0269f8e9c70e9b6bf817a985c02ff98a1147842f5f95"
+  },
+  "81": {
+   "chapter": "أذكار الصباح والمساء",
+   "repeat": 1,
+   "normalized_chars": 112,
+   "normalized_sha256": "d915433de586806c68f6f088f4a104e7ec00b27bcd2e4ff1f6f4de372ea9974b"
+  },
+  "82": {
+   "chapter": "أذكار الصباح والمساء",
+   "repeat": 3,
+   "normalized_chars": 156,
+   "normalized_sha256": "5c351f2fa9b28e506a9ff58bca6862f63bc269c05e6f961922ae69707f4ec692"
+  },
+  "83": {
+   "chapter": "أذكار الصباح والمساء",
+   "repeat": 1,
+   "normalized_chars": 63,
+   "normalized_sha256": "700c7bbfd039497f1f1cf540ab533f4848e94c87f45044eded432044bf72adf1"
+  },
+  "84": {
+   "chapter": "أذكار الصباح والمساء",
+   "repeat": 1,
+   "normalized_chars": 228,
+   "normalized_sha256": "c19de8f74421b15e4059163767131251ed8798448a4cd94034b3c55d98276c17"
+  },
+  "85": {
+   "chapter": "أذكار الصباح والمساء",
+   "repeat": 1,
+   "normalized_chars": 166,
+   "normalized_sha256": "1e73f9c4a1ef3d2c34d6a3d5f81a8f1779b2c9afe388bfb13dfbbb11f5bf2495"
+  },
+  "86": {
+   "chapter": "أذكار الصباح والمساء",
+   "repeat": 3,
+   "normalized_chars": 83,
+   "normalized_sha256": "75ec7583a9c06337bf94331e6548dd08cbee2c9840544d867d50e4522fe93a8f"
+  },
+  "87": {
+   "chapter": "أذكار الصباح والمساء",
+   "repeat": 3,
+   "normalized_chars": 70,
+   "normalized_sha256": "753596ccf8aa601605fd6ccee25f8c7b47fb7d3a3e6a19dbf06bbeae9f5349ad"
+  },
+  "88": {
+   "chapter": "أذكار الصباح والمساء",
+   "repeat": 1,
+   "normalized_chars": 72,
+   "normalized_sha256": "d979c19372ca89ae7de1908280e021399feb6dad4b72a5779ba8c20b331b6668"
+  },
+  "89": {
+   "chapter": "أذكار الصباح والمساء",
+   "repeat": 1,
+   "normalized_chars": 278,
+   "normalized_sha256": "f21de15139544aa1b0027cbd77a70c29c53e193237971470be1909a69983f7ea"
+  },
+  "90": {
+   "chapter": "أذكار الصباح والمساء",
+   "repeat": 1,
+   "normalized_chars": 173,
+   "normalized_sha256": "ce19869e4d80a02611182ca4415f4e9935cd9c2ea8dd2fb357ee25dbf595f22d"
+  },
+  "91": {
+   "chapter": "أذكار الصباح والمساء",
+   "repeat": 100,
+   "normalized_chars": 26,
+   "normalized_sha256": "a05fb61db776044d664c7a2632e42458d8ab892ff8f39de89900f9c207e87386"
+  },
+  "92": {
+   "chapter": "أذكار الصباح والمساء",
+   "repeat": 10,
+   "normalized_chars": 102,
+   "normalized_sha256": "164394526ccc0c2f5c6e84893a4adf25e64e8a184fecb26172b183c353d0a95f"
+  },
+  "93": {
+   "chapter": "أذكار الصباح والمساء",
+   "repeat": 100,
+   "normalized_chars": 88,
+   "normalized_sha256": "15bfe581ac4a8fcbe50998a3fe73dd4b13615d43a5a26e882e7e7bb7890b9aac"
+  },
+  "94": {
+   "chapter": "أذكار الصباح والمساء",
+   "repeat": 3,
+   "normalized_chars": 78,
+   "normalized_sha256": "3e95c154e56ca6449422f269c823790a9af0197b90074a239575500de20a486c"
+  },
+  "95": {
+   "chapter": "أذكار الصباح والمساء",
+   "repeat": 1,
+   "normalized_chars": 59,
+   "normalized_sha256": "132b489b7296ff8c343946425070ddc8074a3bb056f56b6fd2670ee6990ea740"
+  },
+  "96": {
+   "chapter": "أذكار الصباح والمساء",
+   "repeat": 100,
+   "normalized_chars": 40,
+   "normalized_sha256": "ee74df60e56dc3d36a58e26a24ddbf033a4832bec5bfb10918698d7d97869c7d"
+  },
+  "97": {
+   "chapter": "أذكار الصباح والمساء",
+   "repeat": 3,
+   "normalized_chars": 56,
+   "normalized_sha256": "a52e726c0cf9027d585c40eb96f38c6ee0d7d1b9bf6e752fd9f917051d6460e3"
+  },
+  "98": {
+   "chapter": "أذكار الصباح والمساء",
+   "repeat": 10,
+   "normalized_chars": 37,
+   "normalized_sha256": "b45af3b0b9073713480cf76e1bae5ccb877ef05e18ee436597f37bae9ed902ac"
+  },
+  "99": {
+   "chapter": "أذكار النوم",
+   "repeat": 3,
+   "normalized_chars": 454,
+   "normalized_sha256": "ccc4712e3977652202741febac17b339f6bda5c3bc6b0bf572d62601917d558d"
+  },
+  "100": {
+   "chapter": "أذكار النوم",
+   "repeat": 1,
+   "normalized_chars": 236,
+   "normalized_sha256": "bf20325058bc8828039f5ea4518fa929f9b586ccf39bce08903874a919f6c775"
+  },
+  "101": {
+   "chapter": "أذكار النوم",
+   "repeat": 1,
+   "normalized_chars": 389,
+   "normalized_sha256": "9b846a2d5a53f97946ae35c841ca35d5bed03b78d66dda2c2a800a6a459d63b0"
+  },
+  "102": {
+   "chapter": "أذكار النوم",
+   "repeat": 1,
+   "normalized_chars": 99,
+   "normalized_sha256": "e4f533814dd71a4ecf6e4bfa4ef3ef318fd37600883a2e9074e6ed04a4bdee64"
+  },
+  "103": {
+   "chapter": "أذكار النوم",
+   "repeat": 1,
+   "normalized_chars": 112,
+   "normalized_sha256": "a88306cb57d94c0d20a7ca3b8643390af3dcc4ed923fb993db9e05d1b708d670"
+  },
+  "104": {
+   "chapter": "أذكار النوم",
+   "repeat": 1,
+   "normalized_chars": 30,
+   "normalized_sha256": "b60490d4c442ede5f8666cd606e45793661b87ad6f0b174502a45a8f726f7b8b"
+  },
+  "105": {
+   "chapter": "أذكار النوم",
+   "repeat": 1,
+   "normalized_chars": 22,
+   "normalized_sha256": "097578a5b5270f9f67bb5989f2acaff28827e70e5660033ad7a43d08186e1a4a"
+  },
+  "106": {
+   "chapter": "أذكار النوم",
+   "repeat": 1,
+   "normalized_chars": 74,
+   "normalized_sha256": "f39922ce701c6a8901a3c7afb6dbe9d72d44956103b06bb470e434203639289f"
+  },
+  "107": {
+   "chapter": "أذكار النوم",
+   "repeat": 1,
+   "normalized_chars": 288,
+   "normalized_sha256": "4f47ce431d11b11c65443e1dabf96eec8f0bfca1563110c7374ba9eb96c1ebe1"
+  },
+  "108": {
+   "chapter": "أذكار النوم",
+   "repeat": 1,
+   "normalized_chars": 70,
+   "normalized_sha256": "96709c46ad65baa0b99c9d529c29773ffd8f578abf5bb49ec8dca0c57fd45420"
+  },
+  "109": {
+   "chapter": "أذكار النوم",
+   "repeat": 1,
+   "normalized_chars": 166,
+   "normalized_sha256": "1e73f9c4a1ef3d2c34d6a3d5f81a8f1779b2c9afe388bfb13dfbbb11f5bf2495"
+  },
+  "110": {
+   "chapter": "أذكار النوم",
+   "repeat": 1,
+   "normalized_chars": 44,
+   "normalized_sha256": "bf56dfd957ed92ae3cf145e54eaba775e3337e8e95edf45c4f9c26a4a7ea9496"
+  },
+  "111": {
+   "chapter": "أذكار النوم",
+   "repeat": 1,
+   "normalized_chars": 157,
+   "normalized_sha256": "c4e63baf842c63e193b96db5e76d6c39e9317878fb6773f3054b4fb0fee855d7"
+  },
+  "112": {
+   "chapter": "الدعاء إذا تقلب ليلا",
+   "repeat": 1,
+   "normalized_chars": 72,
+   "normalized_sha256": "efa574f7090d1793ef89a253d65db2f9409461fc5305537db3c13cefdcfe4d51"
+  },
+  "113": {
+   "chapter": "دعاء الفزع في النوم و من بُلِيَ بالوحشة",
+   "repeat": 1,
+   "normalized_chars": 79,
+   "normalized_sha256": "98f5cbfb7a1cbfaf5ad35e000214da51e95b820d853b1020cf54708d38bfc811"
+  },
+  "114": {
+   "chapter": "ما يفعل من رأى الرؤيا أو الحلم",
+   "repeat": 1,
+   "normalized_chars": 112,
+   "normalized_sha256": "e9e3bd6ad0637402b311f6fe13c77e78bd7eefcd61574c8ea69b0bedc92ead27"
+  },
+  "115": {
+   "chapter": "ما يفعل من رأى الرؤيا أو الحلم",
+   "repeat": 1,
+   "normalized_chars": 22,
+   "normalized_sha256": "94d772beba81d7388763141bc07882557514b1a1eb05b064fac4a02b445b0141"
+  },
+  "116": {
+   "chapter": "دعاء قنوت الوتر",
+   "repeat": 1,
+   "normalized_chars": 174,
+   "normalized_sha256": "ae1d6b8c9ef91c76d4b364615b66b844df9df820ec8e3028c5340650dd88af75"
+  },
+  "117": {
+   "chapter": "دعاء قنوت الوتر",
+   "repeat": 1,
+   "normalized_chars": 102,
+   "normalized_sha256": "ff7176ad7eed9bb8f371bc94cec1552547969fe079031f4fb21f3a82ceaf14fa"
+  },
+  "118": {
+   "chapter": "دعاء قنوت الوتر",
+   "repeat": 1,
+   "normalized_chars": 181,
+   "normalized_sha256": "f27e717ed84a81b4a7f2c16e98feced45c7526f1999675b96a0a761751d7974d"
+  },
+  "119": {
+   "chapter": "الذكر عقب السلام من الوتر",
+   "repeat": 1,
+   "normalized_chars": 84,
+   "normalized_sha256": "142f8c655377f26fdd4b8ed5ee531be3cd42122518e7f46830ebd60df4a398ce"
+  },
+  "120": {
+   "chapter": "دعاء الهم والحزن",
+   "repeat": 1,
+   "normalized_chars": 231,
+   "normalized_sha256": "2be72f76fffa7040a07f41bb4c08ed0a30c5acac49448758f644bc7f55607cc2"
+  },
+  "121": {
+   "chapter": "دعاء الهم والحزن",
+   "repeat": 1,
+   "normalized_chars": 84,
+   "normalized_sha256": "ac8f8d6e3f312c4a51ce018d8375c4cb7303c133f3c481ee6ec43af0701e52d4"
+  },
+  "122": {
+   "chapter": "دعاء الكرب",
+   "repeat": 1,
+   "normalized_chars": 115,
+   "normalized_sha256": "4ae8763c9e233f10bc69594ebae0c736c8b4a44b7f78554e3fe335dc5cb77c18"
+  },
+  "123": {
+   "chapter": "دعاء الكرب",
+   "repeat": 1,
+   "normalized_chars": 77,
+   "normalized_sha256": "efb7b15601566f3d7f74f012587a5fee94cec7076545db8b17c352d184495816"
+  },
+  "124": {
+   "chapter": "دعاء الكرب",
+   "repeat": 1,
+   "normalized_chars": 41,
+   "normalized_sha256": "1aaccaa902f443dc8526631d084d0959b2068644f2cfbfc947c10f044c065cb5"
+  },
+  "125": {
+   "chapter": "دعاء الكرب",
+   "repeat": 1,
+   "normalized_chars": 29,
+   "normalized_sha256": "8067340af97cc7048e16e82e589ba1a1bce5a454a6069ff2723c0ab401d227e6"
+  },
+  "126": {
+   "chapter": "دعاء لقاء العدو و ذي السلطان",
+   "repeat": 1,
+   "normalized_chars": 44,
+   "normalized_sha256": "649ccd85f149593aaa5a1519a01951816f3f1f16403b0be4d9c023a76b30d5f3"
+  },
+  "127": {
+   "chapter": "دعاء لقاء العدو و ذي السلطان",
+   "repeat": 1,
+   "normalized_chars": 52,
+   "normalized_sha256": "85144b099ac638595e517cad12f3570bc8fa821d87975c1b6ea39dcd5bf50ee0"
+  },
+  "128": {
+   "chapter": "دعاء لقاء العدو و ذي السلطان",
+   "repeat": 1,
+   "normalized_chars": 22,
+   "normalized_sha256": "7338d1b99967a9efa4db33294f8ff14b7fcfda9025472f4a39bd734425f9b9c6"
+  },
+  "129": {
+   "chapter": "دعاء من خاف ظلم السلطان",
+   "repeat": 1,
+   "normalized_chars": 147,
+   "normalized_sha256": "63521052996363e3b8491fd0e06fac9a02d274d08e1d60ce639062ecc09b5757"
+  },
+  "130": {
+   "chapter": "دعاء من خاف ظلم السلطان",
+   "repeat": 1,
+   "normalized_chars": 267,
+   "normalized_sha256": "efca42813d3d8ed49e37250c09a5ff24427f8f28e9eb372f4a7b8fd6ba4667e5"
+  },
+  "131": {
+   "chapter": "الدعاء على العدو",
+   "repeat": 1,
+   "normalized_chars": 63,
+   "normalized_sha256": "197869957850688cc2afdfa19e0329b78eee739336c8be875887dfd7aac60e54"
+  },
+  "132": {
+   "chapter": "ما يقول من خاف قوما",
+   "repeat": 1,
+   "normalized_chars": 21,
+   "normalized_sha256": "69b461c2218f1ed4cee90459d7fa3d8b36ad0fc7d48d8d7d661f75ea115d23fa"
+  },
+  "133": {
+   "chapter": "دعاء من أصابه وسوسة في الإيمان",
+   "repeat": 1,
+   "normalized_chars": 31,
+   "normalized_sha256": "fc061bb859023bebe578d793514f5d5ddaf940297c1a49a71cd2d9d8e7425969"
+  },
+  "134": {
+   "chapter": "دعاء من أصابه وسوسة في الإيمان",
+   "repeat": 1,
+   "normalized_chars": 21,
+   "normalized_sha256": "ef099c4a60ba17c66116199c75659126580770cc5ac1dd4a2eaf86d20a0c0733"
+  },
+  "135": {
+   "chapter": "دعاء من أصابه وسوسة في الإيمان",
+   "repeat": 1,
+   "normalized_chars": 64,
+   "normalized_sha256": "ef5df387b8ae3edd97680c22a3cb28e72e07987295a44a132bea708b254ca128"
+  },
+  "136": {
+   "chapter": "دعاء قضاء الدين",
+   "repeat": 1,
+   "normalized_chars": 49,
+   "normalized_sha256": "d3fb8d70a3d0f4a7123155fc9e2c6dbf7dd341fa35893da21afadf2fd91232a0"
+  },
+  "137": {
+   "chapter": "دعاء قضاء الدين",
+   "repeat": 1,
+   "normalized_chars": 84,
+   "normalized_sha256": "ac8f8d6e3f312c4a51ce018d8375c4cb7303c133f3c481ee6ec43af0701e52d4"
+  },
+  "138": {
+   "chapter": "دعاء الوسوسة في الصلاة و القراءة",
+   "repeat": 1,
+   "normalized_chars": 50,
+   "normalized_sha256": "a6ab0cc7062968af56ec94e6109fedfad291371f3b88b3d108ac915a8438ada5"
+  },
+  "139": {
+   "chapter": "دعاء من استصعب عليه أمر",
+   "repeat": 1,
+   "normalized_chars": 59,
+   "normalized_sha256": "f772d5941fa6694eb3b807f032fe647cc19f7aec4edfda7437c8c13395a8f576"
+  },
+  "140": {
+   "chapter": "ما يقول ويفعل من أذنب ذنبا",
+   "repeat": 1,
+   "normalized_chars": 84,
+   "normalized_sha256": "b6415f004ac357cfc0f915709a570b769e865991ab250794cc1d4a1e0890bc22"
+  },
+  "141": {
+   "chapter": "دعاء طرد الشيطان و وساوسه",
+   "repeat": 1,
+   "normalized_chars": 19,
+   "normalized_sha256": "526f5c3a93a7ca18e2735ac8c59c96b249b4fd9d06e02c2710f60182fa1852de"
+  },
+  "142": {
+   "chapter": "دعاء طرد الشيطان و وساوسه",
+   "repeat": 1,
+   "normalized_chars": 6,
+   "normalized_sha256": "b9d161b55c956b974ca256a0eee75817fccc1d6ca24aabbc5b894f3de11bf870"
+  },
+  "143": {
+   "chapter": "دعاء طرد الشيطان و وساوسه",
+   "repeat": 1,
+   "normalized_chars": 21,
+   "normalized_sha256": "9289a16e7711a1926185452d282e729fc0e8c03fac2c2fb56d17933f7be392e8"
+  },
+  "144": {
+   "chapter": "الدعاء حينما يقع ما لا يرضاه أو ُ غلب على أمره",
+   "repeat": 1,
+   "normalized_chars": 20,
+   "normalized_sha256": "013c4c0d263e5253d40a34ab3097b84f1f36749aa6f24fb9947f19529473e9ab"
+  },
+  "145": {
+   "chapter": "ﺗﻬنئة المولود له وجوابه",
+   "repeat": 1,
+   "normalized_chars": 150,
+   "normalized_sha256": "67f2fd47ad68f4e0177f8804a953b60fedb38f99d339793280c79693cb05b099"
+  },
+  "146": {
+   "chapter": "ما يعوذ به الأولاد",
+   "repeat": 1,
+   "normalized_chars": 127,
+   "normalized_sha256": "f3f75ecdd5b2179019bcd4c39e54ca0f772b5586ce3ab15dcf5098c5acbc602e"
+  },
+  "147": {
+   "chapter": "الدعاء للمريض في عيادته",
+   "repeat": 1,
+   "normalized_chars": 23,
+   "normalized_sha256": "4482678e3e9e4331a0f408e67b7b9d61ca92826f338f853114a81b47c453fa21"
+  },
+  "148": {
+   "chapter": "الدعاء للمريض في عيادته",
+   "repeat": 1,
+   "normalized_chars": 50,
+   "normalized_sha256": "465551f0344992731a4c3b0e6c66b52b8b729c2150aada0e33360e78bbffdd97"
+  },
+  "149": {
+   "chapter": "فضل عيادة المريض",
+   "repeat": 1,
+   "normalized_chars": 194,
+   "normalized_sha256": "8e4833fd7d78b2507fb1852cdd858aec449b266a72db3f2abaaa00b319abba34"
+  },
+  "150": {
+   "chapter": "دعاء المريض الذي يئس من حياته",
+   "repeat": 1,
+   "normalized_chars": 44,
+   "normalized_sha256": "aa54b73d71c081683c7387c8bc0f060c6d7d64b2434205bae93b830fc7eca98b"
+  },
+  "151": {
+   "chapter": "دعاء المريض الذي يئس من حياته",
+   "repeat": 1,
+   "normalized_chars": 109,
+   "normalized_sha256": "d60e907a4cce377c764430e655a20e734553bbf0a23490b58346dc032fe6a43d"
+  },
+  "152": {
+   "chapter": "دعاء المريض الذي يئس من حياته",
+   "repeat": 1,
+   "normalized_chars": 156,
+   "normalized_sha256": "7c621a51b52e9e22d217535112837efbc9effacdda5a04bab543464688307e1f"
+  },
+  "153": {
+   "chapter": "تلقين المحتضر",
+   "repeat": 1,
+   "normalized_chars": 42,
+   "normalized_sha256": "bea83856743678df2a8b43fe0f8cb0b115d981a495f07249b29c04335a430eb5"
+  },
+  "154": {
+   "chapter": "دعاء من أصيب بمصيبة",
+   "repeat": 1,
+   "normalized_chars": 65,
+   "normalized_sha256": "a107b3bc885b59e55fd2cbba2c74646780e9abb1e40160fac79817a6e48fdcf0"
+  },
+  "155": {
+   "chapter": "الدعاء عند إغماض الميت",
+   "repeat": 1,
+   "normalized_chars": 131,
+   "normalized_sha256": "0b3a4890c7b74ef9d329084917ff2e67c4b063209331bfccc6f9bca3a6f99cc5"
+  },
+  "156": {
+   "chapter": "الدعاء للميت في الصلاة عليه",
+   "repeat": 1,
+   "normalized_chars": 240,
+   "normalized_sha256": "1cee51f85f63c6cce4ba6fdcafca18455357e6e38998b03f728c5255a8cf1f99"
+  },
+  "157": {
+   "chapter": "الدعاء للميت في الصلاة عليه",
+   "repeat": 1,
+   "normalized_chars": 177,
+   "normalized_sha256": "d39d242e174c764228f23eabb1db7d84c2daaf178496bc3358e61d7edb3bde33"
+  },
+  "158": {
+   "chapter": "الدعاء للميت في الصلاة عليه",
+   "repeat": 1,
+   "normalized_chars": 130,
+   "normalized_sha256": "37db3ecb793e954fc0719abc09a18822e071765a821d1cfd43e19314db366eae"
+  },
+  "159": {
+   "chapter": "الدعاء للميت في الصلاة عليه",
+   "repeat": 1,
+   "normalized_chars": 106,
+   "normalized_sha256": "643909a2c0358a9845acca1eba822bcd0d0b59775fb5ddbb59444f53aec0f1e1"
+  },
+  "160": {
+   "chapter": "الدعاء للفرط في الصلاة عليه",
+   "repeat": 1,
+   "normalized_chars": 293,
+   "normalized_sha256": "4e9cf97b4d10fb1bf2e6ded7398b104e8e9f673479dbe892bb27d3acb4178d22"
+  },
+  "161": {
+   "chapter": "الدعاء للفرط في الصلاة عليه",
+   "repeat": 1,
+   "normalized_chars": 32,
+   "normalized_sha256": "ffabc60aaba0e4c2d7f7d40ff53d2d97e363ee9590a89df58b255ad92d702933"
+  },
+  "162": {
+   "chapter": "دعاء التعزية",
+   "repeat": 1,
+   "normalized_chars": 114,
+   "normalized_sha256": "bad6f2bc2cffaf745741266ec68ae415691a26322913d666026b2b3cc6ea1d2a"
+  },
+  "163": {
+   "chapter": "الدعاء عند إدخال الميت القبر",
+   "repeat": 1,
+   "normalized_chars": 27,
+   "normalized_sha256": "6483a0209eda66d92f87950b450d0e14db67228d747dd8382c12bb44a2326f20"
+  },
+  "164": {
+   "chapter": "الدعاء بعد دفن الميت",
+   "repeat": 1,
+   "normalized_chars": 24,
+   "normalized_sha256": "bee4936be78a8aad03fd7b2e2a4d4c92042e8474217f8b3260bad20e0986a57b"
+  },
+  "165": {
+   "chapter": "دعاء زيارة القبور",
+   "repeat": 1,
+   "normalized_chars": 138,
+   "normalized_sha256": "645bf80d6c380bb7c485783b30e7f501b1e8f5255fff1a5d1d0ee54ef82e79b4"
+  },
+  "166": {
+   "chapter": "دعاء الريح",
+   "repeat": 1,
+   "normalized_chars": 38,
+   "normalized_sha256": "e4650b8a2e6a878f4b81c756bd481efe8c85628a80917173c14d4f52035108cf"
+  },
+  "167": {
+   "chapter": "دعاء الريح",
+   "repeat": 1,
+   "normalized_chars": 96,
+   "normalized_sha256": "0f8e735c222b7b895ceebbacf9575115fa46de8983fed94405f5e3fb45cd3973"
+  },
+  "168": {
+   "chapter": "دعاء الرعد",
+   "repeat": 1,
+   "normalized_chars": 46,
+   "normalized_sha256": "07e389e9fa0b93d491c23ba78c323e04af516b960c48aba59bef6b0d691ef2ee"
+  },
+  "169": {
+   "chapter": "من أدعية الاستسقاء",
+   "repeat": 1,
+   "normalized_chars": 62,
+   "normalized_sha256": "3a6589d231685eb5547d153e57f3321772407d799ed31a676c49a814c7686ea8"
+  },
+  "170": {
+   "chapter": "من أدعية الاستسقاء",
+   "repeat": 1,
+   "normalized_chars": 35,
+   "normalized_sha256": "ac2ac3fcacbb7ecdde71472f7e1dfa8393e91fa77d9e360d7929ad27d2be0adf"
+  },
+  "171": {
+   "chapter": "من أدعية الاستسقاء",
+   "repeat": 1,
+   "normalized_chars": 52,
+   "normalized_sha256": "c75b89b8b5b38d574eb5477de6d804e1785eb8db1cbe5acf429a0d7a9661025f"
+  },
+  "172": {
+   "chapter": "الدعاء إذا نزل المطر",
+   "repeat": 1,
+   "normalized_chars": 16,
+   "normalized_sha256": "7622bed5d5bdd5026fdf933740ecf24c394330c8ffab68d5ac3271912ae7a25b"
+  },
+  "173": {
+   "chapter": "الذكر بعد نزول المطر",
+   "repeat": 1,
+   "normalized_chars": 22,
+   "normalized_sha256": "95f11fee130749e55f24fc6abfb98fd005810325e37033fdd00901730c74fa9b"
+  },
+  "174": {
+   "chapter": "من أدعية الاستصحاء",
+   "repeat": 1,
+   "normalized_chars": 75,
+   "normalized_sha256": "b81577098d0c5dc140f29789e787729089f04a5b795404779fdf95cc58733abc"
+  },
+  "175": {
+   "chapter": "دعاء رؤية الهلال",
+   "repeat": 1,
+   "normalized_chars": 103,
+   "normalized_sha256": "0d770b6f3a4dd5fa882d1c4a68e39a275b3e835f734eca06ce3224e5bb9d8545"
+  },
+  "176": {
+   "chapter": "الدعاء عند إفطار الصائم",
+   "repeat": 1,
+   "normalized_chars": 46,
+   "normalized_sha256": "64db805c91e61915077fb9629e1d47cd414563ddd0496dada0329b140c7585fe"
+  },
+  "177": {
+   "chapter": "الدعاء عند إفطار الصائم",
+   "repeat": 1,
+   "normalized_chars": 50,
+   "normalized_sha256": "7cfe683095343b37ea612a1ca07ca1e6a8b5aa64b3aab55b16143cb985b0e6ce"
+  },
+  "178": {
+   "chapter": "الدعاء قبل الطعام",
+   "repeat": 1,
+   "normalized_chars": 79,
+   "normalized_sha256": "f4b1275df29aa3093f3348772d6a1fd05e6b36a9822dfa720c2f76dc693fa4c5"
+  },
+  "179": {
+   "chapter": "الدعاء قبل الطعام",
+   "repeat": 1,
+   "normalized_chars": 116,
+   "normalized_sha256": "97d1faf2c8cc09469d6d7235ef5bac97e99f15daab02a0e45040806e9ed7e381"
+  },
+  "180": {
+   "chapter": "الدعاء عند الفراغ من الطعام",
+   "repeat": 1,
+   "normalized_chars": 56,
+   "normalized_sha256": "2bc6999ddf1742c7a5d3ff89e226472839a17ef826ea12c7f7e5727776a04c34"
+  },
+  "181": {
+   "chapter": "الدعاء عند الفراغ من الطعام",
+   "repeat": 1,
+   "normalized_chars": 74,
+   "normalized_sha256": "8555b71022afc62e9ea3fa9cc52fbc1c8647df88a860c72f0b985ed7ff92ff27"
+  },
+  "182": {
+   "chapter": "دعاء الضيف لصاحب الطعام",
+   "repeat": 1,
+   "normalized_chars": 44,
+   "normalized_sha256": "8da43e852a7abec361b75d0c4cc765fb1f87ade7f2ce8b1c4b87c3c7515ee006"
+  },
+  "183": {
+   "chapter": "التعريض بالدعاء لطلب الطعام أو الشراب",
+   "repeat": 1,
+   "normalized_chars": 34,
+   "normalized_sha256": "3647b3a59cc9fb12ce69f8d0046a309da03a2d7c27c995058664fe9beeb32749"
+  },
+  "184": {
+   "chapter": "الدعاء إذا أفطر عند أهل بيت",
+   "repeat": 1,
+   "normalized_chars": 59,
+   "normalized_sha256": "cc432d3c76bb26e7093a9ea5ba7665c283ea7159e8c10d79db31c144fcb11783"
+  },
+  "185": {
+   "chapter": "دعاء الصائم إذا حضر الطعام ولم يفطر",
+   "repeat": 1,
+   "normalized_chars": 81,
+   "normalized_sha256": "07134fad40cbab9d5dc9d6febff4a2d616cf78e7d063b3e801de7a13ab0e7e14"
+  },
+  "186": {
+   "chapter": "ما يقول الصائم إذا سابه أحد",
+   "repeat": 1,
+   "normalized_chars": 17,
+   "normalized_sha256": "774fa082eaddbd505e3297859fad124523f46ecb62a1221d3d9d298109b356ff"
+  },
+  "187": {
+   "chapter": "الدعاء عند رؤية باكورة الثمر",
+   "repeat": 1,
+   "normalized_chars": 81,
+   "normalized_sha256": "d99e782bfdc61e487fb777322bbf4d8438b21bb8c55716e3ca5c0910d5906fc2"
+  },
+  "188": {
+   "chapter": "دعاء العطاس",
+   "repeat": 1,
+   "normalized_chars": 116,
+   "normalized_sha256": "b048f2801fcb2d2d342d3a1b2a6e8dfab9d1c3964557700e21ab1edd82f5f2a4"
+  },
+  "189": {
+   "chapter": "ما يقال للكافر إذا عطس فحمد الله",
+   "repeat": 1,
+   "normalized_chars": 23,
+   "normalized_sha256": "98f18026fd73c23a4769bcff5d6555dce05414724f9eb035581c895951e3307f"
+  },
+  "190": {
+   "chapter": "الدعاء للمتزوج",
+   "repeat": 1,
+   "normalized_chars": 42,
+   "normalized_sha256": "7099b907b4bf81d4f7399596065e86def8805a68915e3d9886319ac95d016771"
+  },
+  "191": {
+   "chapter": "دعاء المتزوج و شراء الدابة",
+   "repeat": 1,
+   "normalized_chars": 173,
+   "normalized_sha256": "f1c808b40d38b2d2e981c50101d18e072ad8f3d01d6b14442b7e9afafb17d943"
+  },
+  "192": {
+   "chapter": "الدعاء قبل إتيان الزوجة",
+   "repeat": 1,
+   "normalized_chars": 51,
+   "normalized_sha256": "c220643d9220958b438c41b16619b7e1dfd51ed68ec6bf605a715e6556febc15"
+  },
+  "193": {
+   "chapter": "دعاء الغضب",
+   "repeat": 1,
+   "normalized_chars": 28,
+   "normalized_sha256": "3046be42fb01a5e197bf16b4cb845ed48f30eb45ca33b29ab5fd66ebedcb5245"
+  },
+  "194": {
+   "chapter": "دعاء من رأى مبتلى",
+   "repeat": 1,
+   "normalized_chars": 66,
+   "normalized_sha256": "7bb5c96cf727032e9a447ae76b6ec7b26c2a16d848ffd3e80feb143ce49e9500"
+  },
+  "195": {
+   "chapter": "ما يقال في اﻟﻤﺠلس",
+   "repeat": 1,
+   "normalized_chars": 147,
+   "normalized_sha256": "be08935c14741884d9e76a44348e07fbfa80fa395b1c384901e59d6ff47fb50e"
+  },
+  "196": {
+   "chapter": "كفارة اﻟﻤﺠلس",
+   "repeat": 1,
+   "normalized_chars": 61,
+   "normalized_sha256": "78196f3cb107301604760ace3e161afac981726a0b9c6e7cd9f30632ed3c85a1"
+  },
+  "197": {
+   "chapter": "الدعاء لمن قال غفر الله لك",
+   "repeat": 1,
+   "normalized_chars": 3,
+   "normalized_sha256": "9feab610326e855c8b7e7c2e961366d79701bb09ce6d9ca9c49d9dbcd2f8784f"
+  },
+  "198": {
+   "chapter": "الدعاء لمن صنع إليك معروفا",
+   "repeat": 1,
+   "normalized_chars": 14,
+   "normalized_sha256": "7870862262dc211f331b3369275c1952c6e0ba667812e5bd68b0e47802fb7fc0"
+  },
+  "199": {
+   "chapter": "ما يعصم الله به من الدجال",
+   "repeat": 1,
+   "normalized_chars": 102,
+   "normalized_sha256": "2dd8bebc576f1adba6b00d49d82791147befc71094c2438c26cd7ebdad7a5c4a"
+  },
+  "200": {
+   "chapter": "الدعاء لمن قال إني أحبك في الله",
+   "repeat": 1,
+   "normalized_chars": 20,
+   "normalized_sha256": "6af8a05591ea87668801888ceaf2e4e2ce5049a7b51adfc03faeac46e33841e9"
+  },
+  "201": {
+   "chapter": "الدعاء لمن عرض عليك ماله",
+   "repeat": 1,
+   "normalized_chars": 26,
+   "normalized_sha256": "0d04ed52f12a0fe0caceeec1c5c11156a2a1ea1250860483b2276d05bf7476c8"
+  },
+  "202": {
+   "chapter": "الدعاء لمن أقرض عند القضاء",
+   "repeat": 1,
+   "normalized_chars": 56,
+   "normalized_sha256": "f32abd8b454add6df8803f1e8d746d4fb4bb3f6f6630edd474b3c9f7a7efc315"
+  },
+  "203": {
+   "chapter": "دعاء الخوف من الشرك",
+   "repeat": 1,
+   "normalized_chars": 59,
+   "normalized_sha256": "f70469cf07967438af39a34dbcf3c38afaabe31c885ee424adcf71d37e6b35b0"
+  },
+  "204": {
+   "chapter": "الدعاء لمن قال بارك الله فيك",
+   "repeat": 1,
+   "normalized_chars": 14,
+   "normalized_sha256": "963342541bc8f1e913b5575aa2940dbd3ca58a2e7e11fb37b80c3e788549b1fd"
+  },
+  "205": {
+   "chapter": "دعاء كراهية الطيرة",
+   "repeat": 1,
+   "normalized_chars": 51,
+   "normalized_sha256": "133fb24524fe01a3f93e9dc645e027278491deec2079782dd5c69811d73577e4"
+  },
+  "206": {
+   "chapter": "دعاء الركوب",
+   "repeat": 1,
+   "normalized_chars": 207,
+   "normalized_sha256": "cf8dd065b31b2514fffe6ef5260ee5ce90fb7f43faa42a50083cf8915a709f45"
+  },
+  "207": {
+   "chapter": "دعاء السفر",
+   "repeat": 1,
+   "normalized_chars": 370,
+   "normalized_sha256": "59cc95eac0657dee4661f66373fc3dfa2c8b64a8be8a00a27998bc573ac96868"
+  },
+  "208": {
+   "chapter": "دعاء دخول القرية أو البلدة",
+   "repeat": 1,
+   "normalized_chars": 187,
+   "normalized_sha256": "6bf2c87423e200415f5df76f37f50df571624fcc9c205c1e136b169dc8cbe5fc"
+  },
+  "209": {
+   "chapter": "دعاء دخول السوق",
+   "repeat": 1,
+   "normalized_chars": 107,
+   "normalized_sha256": "2eaf8a57a439fab562da6779529c11cec4d2c4f0e9258390a55b24771455a782"
+  },
+  "210": {
+   "chapter": "الدعاء إذا تعس المركوب",
+   "repeat": 1,
+   "normalized_chars": 8,
+   "normalized_sha256": "6914c9dd73d24154e58fa0af00e5bddd93f9cc1b6f49672abb43ef835e15a604"
+  },
+  "211": {
+   "chapter": "دعاء المسافر للمقيم",
+   "repeat": 1,
+   "normalized_chars": 33,
+   "normalized_sha256": "4981700d9dec79c0da10e5d4b385f42484e4f9e428de385bd3697fcf963b5ba3"
+  },
+  "212": {
+   "chapter": "دعاء المقيم للمسافر",
+   "repeat": 1,
+   "normalized_chars": 37,
+   "normalized_sha256": "34e429217fbf222ef838349a24d6ac5a7cec42c6efcf88f9403d026ce3d598af"
+  },
+  "213": {
+   "chapter": "دعاء المقيم للمسافر",
+   "repeat": 1,
+   "normalized_chars": 51,
+   "normalized_sha256": "e32152419cddcf45fb058683970da7ad424a08cf40c7dd91bd6e20d4356c0598"
+  },
+  "214": {
+   "chapter": "التكبير و التسبيح في سير السفر",
+   "repeat": 1,
+   "normalized_chars": 58,
+   "normalized_sha256": "529b7f0ac2e29d5c48f8fa88a5699b95c7289368296216c0a1e2e7af9d2a7dd3"
+  },
+  "215": {
+   "chapter": "دعاء المسافر إذا أسحر",
+   "repeat": 1,
+   "normalized_chars": 80,
+   "normalized_sha256": "ae7f84cdd8e51c97fa17b7d1e50bd0277807bce947f4d9d0f737682fc05d6d71"
+  },
+  "216": {
+   "chapter": "الدعاء إذا نزل مترلا في سفر أو غيره",
+   "repeat": 1,
+   "normalized_chars": 37,
+   "normalized_sha256": "08cb794794d3c95ccea6c25ee08883978697746a6061a968e9d32441b7b7cdcb"
+  },
+  "217": {
+   "chapter": "ذكر الرجوع من السفر",
+   "repeat": 1,
+   "normalized_chars": 182,
+   "normalized_sha256": "91986a6d4dbd6e5ab2cf89d9b4d86922f59f11d9545435bb67357996c0df753d"
+  },
+  "218": {
+   "chapter": "ما يقول من أتاه أمر يسره أو يكرهه",
+   "repeat": 1,
+   "normalized_chars": 134,
+   "normalized_sha256": "091d0abc8be7473262d0a9c2d33f636e059e44f003dad68db50fc53d1db1ebe1"
+  },
+  "219": {
+   "chapter": "فضل الصلاة على النبي صلى الله عليه و سلم",
+   "repeat": 1,
+   "normalized_chars": 67,
+   "normalized_sha256": "d7cfad22775d3814eda466c53f4e202acd7d55f2bdcdff170b28b693a63cea1a"
+  },
+  "220": {
+   "chapter": "فضل الصلاة على النبي صلى الله عليه و سلم",
+   "repeat": 1,
+   "normalized_chars": 80,
+   "normalized_sha256": "41e068daaefd341c53b70df6743044adcdf79e59a78b7bc1e0afc26188cffa43"
+  },
+  "221": {
+   "chapter": "فضل الصلاة على النبي صلى الله عليه و سلم",
+   "repeat": 1,
+   "normalized_chars": 55,
+   "normalized_sha256": "82ff5fd0ac82227f4caf64d3c981d2d34ca09461d166340c7c9b66f4c23b9e9e"
+  },
+  "222": {
+   "chapter": "فضل الصلاة على النبي صلى الله عليه و سلم",
+   "repeat": 1,
+   "normalized_chars": 75,
+   "normalized_sha256": "d626d85cf71df2e2c47107207bbd110ec2279930457ef42ac5c646a826a9b67c"
+  },
+  "223": {
+   "chapter": "فضل الصلاة على النبي صلى الله عليه و سلم",
+   "repeat": 1,
+   "normalized_chars": 83,
+   "normalized_sha256": "dcefb1c4ce700f19fcaeedbef7e8ad34d1a9af8ff2fdcc0a481bc32d539a6832"
+  },
+  "224": {
+   "chapter": "إفشاء السلام",
+   "repeat": 1,
+   "normalized_chars": 139,
+   "normalized_sha256": "15fea9039def48c4eca4c6a627a0de931fe508495c1447ccfabec0789ffbb6ea"
+  },
+  "225": {
+   "chapter": "إفشاء السلام",
+   "repeat": 1,
+   "normalized_chars": 84,
+   "normalized_sha256": "7a5f3566800a401b0f4732ed6c91f7f8033a81f95e0a64c40dec1388365b074c"
+  },
+  "226": {
+   "chapter": "إفشاء السلام",
+   "repeat": 1,
+   "normalized_chars": 139,
+   "normalized_sha256": "790ece4b9371c33c338abe9a277713c3ddd028ae27b7e1b2d07e63b9c086573b"
+  },
+  "227": {
+   "chapter": "كيف يرد السلام على الكافر إذا سلم",
+   "repeat": 1,
+   "normalized_chars": 38,
+   "normalized_sha256": "774b6ea2b30052742c52786afd2f608b98ff0bc3a4eaab08261f3edd83b0c20b"
+  },
+  "228": {
+   "chapter": "الدُّعاءُ عِنْدَ سَمَاعِ صِياحِ الدِّيكِ ونَهِيقِ الْحِمَارِ",
+   "repeat": 1,
+   "normalized_chars": 121,
+   "normalized_sha256": "3d683fc2cda1a426fe65e348b37a0d734f0f799feadbad7e72d65fdb661d883a"
+  },
+  "229": {
+   "chapter": "دعاء نباح الكلاب بالليل",
+   "repeat": 1,
+   "normalized_chars": 82,
+   "normalized_sha256": "3f030f06cb0b711a9e8e09eb835e80d248458cfedac27c5d6bedd272484b7b16"
+  },
+  "230": {
+   "chapter": "الدعاء لمن سببته",
+   "repeat": 1,
+   "normalized_chars": 86,
+   "normalized_sha256": "1af499a29deaf6904cb3b97e08fdcdb851ae6b4514154336e9104216658998c2"
+  },
+  "231": {
+   "chapter": "ما يقول المسلم إذا مدح المسلم",
+   "repeat": 1,
+   "normalized_chars": 146,
+   "normalized_sha256": "bd2de556fefd2c2d0f37a0376e0051c92a91583af376feca8b3e200a3ee41e69"
+  },
+  "232": {
+   "chapter": "ما يقول المسلم إذا زكي",
+   "repeat": 1,
+   "normalized_chars": 72,
+   "normalized_sha256": "28444b5851eabeabc10b754858993fea585c00b1471a1f42fbe994b56408365a"
+  },
+  "233": {
+   "chapter": "كيف يلبي المحرم في الحج أو العمرة ؟",
+   "repeat": 1,
+   "normalized_chars": 74,
+   "normalized_sha256": "a1f064afb56e41d29704295530920b3674683f454caaee5c189034decde58ad8"
+  },
+  "234": {
+   "chapter": "التكبير إذا أتى الركن الأسود",
+   "repeat": 1,
+   "normalized_chars": 84,
+   "normalized_sha256": "0526c953373072fd24fa008bf636d54063723593db0be64633a25d2f0c53a5d5"
+  },
+  "235": {
+   "chapter": "الدعاء بين الركن اليماني والحجر الأسود",
+   "repeat": 1,
+   "normalized_chars": 56,
+   "normalized_sha256": "7c9d1556b1fc308cd3f2fa02a3272f800e8b0660dcb25a2f9e62a7720bfb1178"
+  },
+  "236": {
+   "chapter": "دعاء الوقوف على الصفا والمروة",
+   "repeat": 1,
+   "normalized_chars": 382,
+   "normalized_sha256": "60767cd645f3b93e26f0122046cb602fa6c4daad95fe91158313a2f2e9d0abc1"
+  },
+  "237": {
+   "chapter": "الدعاء يوم عرفة",
+   "repeat": 1,
+   "normalized_chars": 157,
+   "normalized_sha256": "3c7ed3de747a1a26ffce7d776e5202ed71434c0faf0a710b6278dffd17f2a1e4"
+  },
+  "238": {
+   "chapter": "الذكر عند المشعر الحرام",
+   "repeat": 1,
+   "normalized_chars": 147,
+   "normalized_sha256": "d290feeee482049f1abf5b2ce77ff87eff1bab3641bf1e9d266f33b7eeb4780f"
+  },
+  "239": {
+   "chapter": "التكبير عند رمي الجمار مع كل حصاة",
+   "repeat": 1,
+   "normalized_chars": 171,
+   "normalized_sha256": "1f721108f90f720f763c322febf10bf94e47de56d570da5379c5c95ac99f2ec7"
+  },
+  "240": {
+   "chapter": "دعاء التعجب والأمر السار",
+   "repeat": 1,
+   "normalized_chars": 10,
+   "normalized_sha256": "b5e0d9085ab0f48ddd30e15594aaa8da28b0e9faa07e73062bbb09b2eaf5dac3"
+  },
+  "241": {
+   "chapter": "دعاء التعجب والأمر السار",
+   "repeat": 1,
+   "normalized_chars": 9,
+   "normalized_sha256": "f22dce43e9b7a9594036875c0cb4fe1466ff0f4514d2be18a62ba337ec8b30d0"
+  },
+  "242": {
+   "chapter": "ما يفعل من أتاه أمر يسره",
+   "repeat": 1,
+   "normalized_chars": 87,
+   "normalized_sha256": "fbf00eaedd7ad0d625d508fef46da232447caa2ff9f6de1436c981932071b161"
+  },
+  "243": {
+   "chapter": "ما يقول من أحس وجعا في جسده",
+   "repeat": 1,
+   "normalized_chars": 98,
+   "normalized_sha256": "2973a2631471c05b7a55cdaf122d4b70aaa4c8051ba2b970cbaeaacbd948a807"
+  },
+  "244": {
+   "chapter": "دعاء من خشي أن يصيب شيئا بعينه",
+   "repeat": 1,
+   "normalized_chars": 82,
+   "normalized_sha256": "df153a2cea0e0d10dab3b25b055a9ba3377262cad91d0f5ba424b734c171b945"
+  },
+  "245": {
+   "chapter": "ما يقال عند الفزع",
+   "repeat": 1,
+   "normalized_chars": 15,
+   "normalized_sha256": "09ab2a83207f06d25b17ddb877f326978bd81f828cb59a7c6b37d0db82fa0ee1"
+  },
+  "246": {
+   "chapter": "ما يقول عند الذبح أو النحر",
+   "repeat": 1,
+   "normalized_chars": 48,
+   "normalized_sha256": "fef684856eba29f17daf427b44dc6ed7bd065b203e1f87776495d5897ecb1231"
+  },
+  "247": {
+   "chapter": "ما يقول لرد كيد مردة الشياطين",
+   "repeat": 1,
+   "normalized_chars": 231,
+   "normalized_sha256": "6e72b9fb752551f18917eaec842058a58bd99c38a14f58cd981b651bd70e562b"
+  },
+  "248": {
+   "chapter": "الاستغفار و التوبة",
+   "repeat": 1,
+   "normalized_chars": 93,
+   "normalized_sha256": "cf49e5cf53f67ec585491908b5cbb990e54ba80880e78f6ca700bff248c8d46f"
+  },
+  "249": {
+   "chapter": "الاستغفار و التوبة",
+   "repeat": 1,
+   "normalized_chars": 85,
+   "normalized_sha256": "d219ca7a5272e933a16943233196dd691550df0868318d1f35a0249243fc4985"
+  },
+  "250": {
+   "chapter": "الاستغفار و التوبة",
+   "repeat": 1,
+   "normalized_chars": 123,
+   "normalized_sha256": "e85ad11ce0c3dc071bccde64c0d518839abb69a2e611b97b22d00e23bb24462f"
+  },
+  "251": {
+   "chapter": "الاستغفار و التوبة",
+   "repeat": 1,
+   "normalized_chars": 120,
+   "normalized_sha256": "a33f7e536fb9a9ea33f6045f11ad52ad5e8d57c1fd20da08901585c949da211a"
+  },
+  "252": {
+   "chapter": "الاستغفار و التوبة",
+   "repeat": 1,
+   "normalized_chars": 73,
+   "normalized_sha256": "5a4478893eeed5b696770c6bef54ea9f448938f207c1f12684b816b2d04d6f89"
+  },
+  "253": {
+   "chapter": "الاستغفار و التوبة",
+   "repeat": 1,
+   "normalized_chars": 78,
+   "normalized_sha256": "7d3c06c170de121c8985b7f4ab3b5c1e78668aa533ffb2ba7e6f4c5258bebeaf"
+  },
+  "254": {
+   "chapter": "فضل التسبيح و التحميد، و التهليل، و التكبير",
+   "repeat": 100,
+   "normalized_chars": 97,
+   "normalized_sha256": "2ec6ec370c842b77c1e6b97d57522a1716d810312236562495770385d851f27e"
+  },
+  "255": {
+   "chapter": "فضل التسبيح و التحميد، و التهليل، و التكبير",
+   "repeat": 10,
+   "normalized_chars": 149,
+   "normalized_sha256": "1bb1abf0ba150e7d93564cc00f7a788c898a3fed8d7ff3aa29c65d4694568927"
+  },
+  "256": {
+   "chapter": "فضل التسبيح و التحميد، و التهليل، و التكبير",
+   "repeat": 1,
+   "normalized_chars": 123,
+   "normalized_sha256": "176e7191b001f5d932e0d6752469cfbc393082e8b879dd040cf943df2037a808"
+  },
+  "257": {
+   "chapter": "فضل التسبيح و التحميد، و التهليل، و التكبير",
+   "repeat": 1,
+   "normalized_chars": 110,
+   "normalized_sha256": "0bbc96a8698b0c45e1cbfc967297473b917b6cf448657c9ab2792125c42c9a6d"
+  },
+  "258": {
+   "chapter": "فضل التسبيح و التحميد، و التهليل، و التكبير",
+   "repeat": 100,
+   "normalized_chars": 164,
+   "normalized_sha256": "c3d9201b97914b4f513d416de06155ddb9a5875c4aebf10f220454396ee17f59"
+  },
+  "259": {
+   "chapter": "فضل التسبيح و التحميد، و التهليل، و التكبير",
+   "repeat": 1,
+   "normalized_chars": 53,
+   "normalized_sha256": "e7c8c95e2c41045de7ee6b685fd6ecb80f4819b94e7842cd98ffed268ac450fe"
+  },
+  "260": {
+   "chapter": "فضل التسبيح و التحميد، و التهليل، و التكبير",
+   "repeat": 1,
+   "normalized_chars": 127,
+   "normalized_sha256": "8cd01350199ff47145c651f86872af4839f409b0828611957595327db7c6f5ca"
+  },
+  "261": {
+   "chapter": "فضل التسبيح و التحميد، و التهليل، و التكبير",
+   "repeat": 1,
+   "normalized_chars": 117,
+   "normalized_sha256": "1f336014f4a356e35fc0c41263f24130020a1c4a081248d365e28f8a6e3ab767"
+  },
+  "262": {
+   "chapter": "فضل التسبيح و التحميد، و التهليل، و التكبير",
+   "repeat": 1,
+   "normalized_chars": 267,
+   "normalized_sha256": "7e40c2c7480c21abb7d486557acf8de6ea6e8b7ed2b77e9ef120f4fbca94e065"
+  },
+  "263": {
+   "chapter": "فضل التسبيح و التحميد، و التهليل، و التكبير",
+   "repeat": 1,
+   "normalized_chars": 130,
+   "normalized_sha256": "a6f8f47301c4eb3cc5c7dcf05cbedf8e823a5c29ec6b9ae136027a340fee189d"
+  },
+  "264": {
+   "chapter": "فضل التسبيح و التحميد، و التهليل، و التكبير",
+   "repeat": 1,
+   "normalized_chars": 52,
+   "normalized_sha256": "efdacf048b252b0f8516b2efcbd23c4934d122c1080053dd7ad9b812f8cbe548"
+  },
+  "265": {
+   "chapter": "فضل التسبيح و التحميد، و التهليل، و التكبير",
+   "repeat": 1,
+   "normalized_chars": 94,
+   "normalized_sha256": "56cc089b6c12b6ca933acabb3a3a6fb8164e12727cca6247b51c6ecc7da9ca32"
+  },
+  "266": {
+   "chapter": "كيف كان النبي يسبح؟",
+   "repeat": 1,
+   "normalized_chars": 96,
+   "normalized_sha256": "ae1cce23e62169637c19ba5687bbf3bbc7052bdd61f3b9a13d1b859e9cbee7bb"
+  },
+  "267": {
+   "chapter": "من أنواع الخير والآداب الجامعة",
+   "repeat": 1,
+   "normalized_chars": 292,
+   "normalized_sha256": "3b5171a1bb333772e9e355ae0100b196438d41b7b485cfc7b9509e2144d03d71"
+  }
+ }
+}
