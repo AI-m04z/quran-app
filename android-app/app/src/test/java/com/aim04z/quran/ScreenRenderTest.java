@@ -117,7 +117,15 @@ public class ScreenRenderTest {
         call(taf, "buildAbout", new Class<?>[]{});
         shot(taf, "14-about");
 
+        MainActivity txt186 = launch(1.0f);
+        call(txt186, "showTextPage", new Class<?>[]{int.class}, 186);
+        shot(txt186, "p186-textmode");
+
         MainActivity img = launch(1.0f);
+        call(img, "showPage", new Class<?>[]{int.class}, 186);
+        shot(img, "p186-text");
+        call(img, "showPageImage", new Class<?>[]{int.class}, 186);
+        shot(img, "p186-plate");
         call(img, "showPageImage", new Class<?>[]{int.class}, 3);
         shot(img, "10-image-2");
         call(img, "showPageImage", new Class<?>[]{int.class}, 21);

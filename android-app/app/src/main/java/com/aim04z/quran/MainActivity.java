@@ -456,6 +456,40 @@ public class MainActivity extends Activity {
 
     private Bitmap frameBitmap;
 
+    private Typeface markFont;
+
+    /** A second face, used for one codepoint only: U+06DF, which KFGQPC Hafs draws as a dotted circle. */
+    private Typeface markFont() {
+        if (markFont == null) {
+            try {
+                markFont = Typeface.createFromAsset(getAssets(), "fonts/amiri_quran.ttf");
+            } catch (Exception e) {
+                markFont = null;
+            }
+        }
+        return markFont;
+    }
+
+    /** Wraps every U+06DF in a run of its own so only that mark comes from the second face. */
+    private void applyMarkFallback(SpannableStringBuilder sb) {
+        Typeface f = markFont();
+        if (f == null) return;
+        for (int i = 0; i < sb.length(); i++) {
+            if (sb.charAt(i) == '\u06DF') {
+                sb.setSpan(new TypefaceOnlySpan(f), i, i + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+        }
+    }
+
+    private static class TypefaceOnlySpan extends android.text.style.MetricAffectingSpan {
+        private final Typeface tf;
+        TypefaceOnlySpan(Typeface tf) { this.tf = tf; }
+        @Override
+        public void updateDrawState(TextPaint tp) { tp.setTypeface(tf); }
+        @Override
+        public void updateMeasureState(TextPaint tp) { tp.setTypeface(tf); }
+    }
+
     /** The plate's own frame with its text taken out: same ornament, same white field, same margins. */
     private Bitmap frame() {
         if (frameBitmap == null) {
@@ -538,6 +572,8 @@ public class MainActivity extends Activity {
             sb.setSpan(new MarkerSpan(arabicNumber(a.number), size),
                     ms, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
+
+        applyMarkFallback(sb);
 
         StaticLayout layout = StaticLayout.Builder
                 .obtain(sb, 0, sb.length(), tp, (int) maxW)
@@ -950,6 +986,7 @@ public class MainActivity extends Activity {
             sb.setSpan(new ForegroundColorSpan(GOLD), markerStart, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             sb.append(" ");
         }
+        applyMarkFallback(sb);
         TextView tv = new TextView(this);
         tv.setText(sb);
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(20));
