@@ -170,27 +170,21 @@ public class MainActivity extends Activity {
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setBackgroundColor(BG);
-        header.setPadding(dp(16), dp(12), dp(12), dp(10));
+        header.setPadding(dp(16), dp(14), dp(12), dp(4));
 
         LinearLayout titles = new LinearLayout(this);
         titles.setOrientation(LinearLayout.VERTICAL);
-        TextView appTitle = new TextView(this);
-        appTitle.setText("القرآن الكريم");
-        appTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
-        appTitle.setTypeface(Typeface.DEFAULT_BOLD);
-        appTitle.setTextColor(INK);
-        appTitle.setTextDirection(View.TEXT_DIRECTION_RTL);
-        appTitle.setGravity(Gravity.RIGHT);
-        titles.addView(appTitle);
-        TextView appSub = new TextView(this);
-        appSub.setText("مصحف كامل · تلاوة · أذكار · مواقيت");
-        appSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
-        appSub.setTextColor(MUTED);
-        appSub.setTextDirection(View.TEXT_DIRECTION_RTL);
-        appSub.setGravity(Gravity.RIGHT);
-        appSub.setPadding(0, dp(2), 0, 0);
-        titles.addView(appSub);
+        TextView title = new TextView(this);
+        title.setText("القرآن الكريم");
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 23);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setTextColor(INK);
+        titles.addView(title);
+        TextView sub = new TextView(this);
+        sub.setText("مصحف · أذكار · مواقيت");
+        sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        sub.setTextColor(MUTED);
+        titles.addView(sub);
         header.addView(titles, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         LinearLayout sizeBox = new LinearLayout(this);
@@ -198,24 +192,18 @@ public class MainActivity extends Activity {
         sizeBox.setGravity(Gravity.CENTER_VERTICAL);
         Button minus = sizeButton("أ-");
         minus.setOnClickListener(v -> changeScale(-0.1f));
-        scaleLabel = new TextView(this);
-        scaleLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
-        scaleLabel.setTextColor(MUTED);
-        scaleLabel.setGravity(Gravity.CENTER);
-        scaleLabel.setPadding(dp(5), 0, dp(5), 0);
         Button plus = sizeButton("أ+");
         plus.setOnClickListener(v -> changeScale(0.1f));
+        scaleLabel = new TextView(this);
+        scaleLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        scaleLabel.setTextColor(MUTED);
+        scaleLabel.setPadding(dp(6), 0, dp(6), 0);
         sizeBox.addView(minus);
         sizeBox.addView(scaleLabel);
         sizeBox.addView(plus);
         header.addView(sizeBox);
-        headerBar = header;
         root.addView(header);
-
-        View headerRule = new View(this);
-        headerRule.setBackgroundColor(LINE);
-        root.addView(headerRule, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(1))));
+        headerBar = header;
 
         HorizontalScrollView tabScroll = new HorizontalScrollView(this);
         tabScroll.setHorizontalScrollBarEnabled(false);
@@ -311,7 +299,7 @@ public class MainActivity extends Activity {
 
     private void updateScaleLabel() {
         if (scaleLabel != null) {
-            scaleLabel.setText(arabicNumber(Math.round(scale * 100)) + "٪");
+            scaleLabel.setText(Math.round(scale * 100) + "%");
         }
     }
 
@@ -1937,13 +1925,9 @@ public class MainActivity extends Activity {
         Button b = new Button(this);
         b.setText(label);
         b.setAllCaps(false);
-        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         b.setTextColor(ACCENT);
-        b.setPadding(dp(10), dp(3), dp(10), dp(3));
-        b.setMinWidth(0);
-        b.setMinimumWidth(0);
-        b.setMinHeight(0);
-        b.setMinimumHeight(0);
+        b.setPadding(dp(12), dp(4), dp(12), dp(4));
         b.setBackground(rounded(0xFFF1EEE5, STROKE, 14));
         return b;
     }
