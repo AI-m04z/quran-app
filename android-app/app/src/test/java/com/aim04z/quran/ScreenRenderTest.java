@@ -145,6 +145,10 @@ public class ScreenRenderTest {
         shot(a, "6-days");
         call(a, "buildIndex", new Class<?>[]{});
         shot(a, "7-index");
+        call(a, "buildIndex", new Class<?>[]{int.class}, 1);
+        shot(a, "7b-index-juz");
+        call(a, "buildIndex", new Class<?>[]{int.class}, 2);
+        shot(a, "7c-index-pages");
 
         // printed page mode: normal and immersive
         // tafsir panel: the pack is put where the app keeps it, then the panel is opened
@@ -228,6 +232,46 @@ public class ScreenRenderTest {
             shot(sw, "p04-after-swipe");
         }
 
+
+        // zoomed in by hand: still one page on the screen, at rest
+        MainActivity zoom = launch(1.0f);
+        call(zoom, "showPageImage", new Class<?>[]{int.class}, 4);
+        PageView zv = findPage(zoom.getWindow().getDecorView());
+        if (zv != null) {
+            zv.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY));
+            zv.layout(0, 0, W, H);
+            long t = android.os.SystemClock.uptimeMillis();
+            android.view.MotionEvent.PointerProperties[] pp = new android.view.MotionEvent.PointerProperties[2];
+            android.view.MotionEvent.PointerCoords[] pc = new android.view.MotionEvent.PointerCoords[2];
+            for (int i = 0; i < 2; i++) {
+                pp[i] = new android.view.MotionEvent.PointerProperties();
+                pp[i].id = i;
+                pp[i].toolType = android.view.MotionEvent.TOOL_TYPE_FINGER;
+                pc[i] = new android.view.MotionEvent.PointerCoords();
+                pc[i].pressure = 1f;
+                pc[i].size = 1f;
+            }
+            zv.onTouchEvent(android.view.MotionEvent.obtain(t, t, android.view.MotionEvent.ACTION_DOWN, 500f, 900f, 0));
+            pc[0].x = 500f; pc[0].y = 900f; pc[1].x = 560f; pc[1].y = 900f;
+            zv.onTouchEvent(android.view.MotionEvent.obtain(t, t + 10,
+                    android.view.MotionEvent.ACTION_POINTER_DOWN | (1 << android.view.MotionEvent.ACTION_POINTER_INDEX_SHIFT),
+                    2, pp, pc, 0, 0, 1f, 1f, 0, 0, 0, 0));
+            float spread = 60f;
+            for (int i = 0; i < 12; i++) {
+                spread += 40f;
+                pc[0].x = 530f - spread; pc[1].x = 530f + spread;
+                zv.onTouchEvent(android.view.MotionEvent.obtain(t, t + 20 + i * 16,
+                        android.view.MotionEvent.ACTION_MOVE, 2, pp, pc, 0, 0, 1f, 1f, 0, 0, 0, 0));
+            }
+            zv.onTouchEvent(android.view.MotionEvent.obtain(t, t + 220,
+                    android.view.MotionEvent.ACTION_POINTER_UP | (1 << android.view.MotionEvent.ACTION_POINTER_INDEX_SHIFT),
+                    2, pp, pc, 0, 0, 1f, 1f, 0, 0, 0, 0));
+            zv.onTouchEvent(android.view.MotionEvent.obtain(t, t + 230,
+                    android.view.MotionEvent.ACTION_UP, 530f - spread, 900f, 0));
+            System.out.println("ZOOM level=" + zv.zoomLevel() + " turning=" + zv.isTurning());
+            shot(zoom, "zoom-page-4");
+        }
 
         // the adhan settings, and the notification the adhan posts
         MainActivity ad = launch(1.0f);
