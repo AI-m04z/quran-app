@@ -267,7 +267,6 @@ public class MainActivity extends Activity {
                             } else {
                                 AdhanService.channels(MainActivity.this);
                                 AdhanSchedule.scheduleNext(MainActivity.this);
-                                askNotifications();
                                 showTab(0);
                                 status.setText(arabicNumber(d.surahs.size()) + " سورة · "
                                         + arabicNumber(d.ayahTotal) + " آية · "
@@ -1557,6 +1556,8 @@ public class MainActivity extends Activity {
     private void buildPrayer() {
         screen = SCREEN_PRAYER;
         headerAllowed = true;
+        // ask where the reason is on screen, not on the first launch out of nowhere
+        askNotifications();
         Calendar now = Calendar.getInstance(TimeZone.getTimeZone(TZ_ID));
         int y = now.get(Calendar.YEAR), m = now.get(Calendar.MONTH) + 1, d = now.get(Calendar.DAY_OF_MONTH);
         Qibla.Method method = Qibla.method(methodId);
