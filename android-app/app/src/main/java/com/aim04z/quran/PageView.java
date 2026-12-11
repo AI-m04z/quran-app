@@ -242,10 +242,19 @@ public class PageView extends View {
 
     @Override
     public boolean onTouchEvent(MotionEvent e) {
-        scaleDetector.onTouchEvent(e);
+        boolean scaled = scaleDetector.onTouchEvent(e);
+        // A pinch owns the gesture. Single-finger scrolling now works at 1x too, so without this
+        // the first finger's movement drags the page while the second finger zooms it.
+        if (e.getPointerCount() > 1 || scaleDetector.isInProgress()) return true;
         gestures.onTouchEvent(e);
-        return true;
+        return scaled || true;
     }
+
+    /** Zoom factor on top of the fit-to-width scale. Exposed for tests. */
+    public float zoomLevel() { return zoom; }
+
+    /** Current pan offset in view pixels. Exposed for tests. */
+    public float[] offset() { return new float[]{dx, dy}; }
 
     @Override
     public boolean performClick() {
