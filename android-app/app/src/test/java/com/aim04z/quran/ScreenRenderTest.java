@@ -75,6 +75,23 @@ public class ScreenRenderTest {
         System.out.println("WROTE " + f.getAbsolutePath() + " bytes=" + f.length());
     }
 
+    /** Draws the whole screen at an arbitrary pixel size, so a wide screen can be rendered too. */
+    private void shotAt(MainActivity a, String name, int w, int h) throws Exception {
+        View root = a.getWindow().getDecorView();
+        root.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+        root.layout(0, 0, w, h);
+        ShadowLooper.idleMainLooper();
+        Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(bmp);
+        root.draw(c);
+        File f = new File(OUT + name + ".png");
+        FileOutputStream o = new FileOutputStream(f);
+        bmp.compress(Bitmap.CompressFormat.PNG, 100, o);
+        o.close();
+        System.out.println("WROTE " + f.getAbsolutePath() + " bytes=" + f.length());
+    }
+
     private android.widget.ScrollView findScroll(View v) {
         if (v instanceof android.widget.ScrollView) return (android.widget.ScrollView) v;
         if (v instanceof android.view.ViewGroup) {
@@ -246,5 +263,41 @@ public class ScreenRenderTest {
         call(big, "showPageImage", new Class<?>[]{int.class}, 2);
         call(big, "setImmersive", new Class<?>[]{boolean.class}, true);
         shot(big, "12-image-2-immersive-largest");
+    }
+    /** One page on screen at every width: narrow phone, wide phone, tablet, tablet on its side. */
+    @Test
+    public void onePageAtEveryWidth() throws Exception {
+        int[][] sizes = {{720, 1600}, {1080, 2340}, {1600, 2560}, {2560, 1600}};
+        for (int[] s : sizes) {
+            MainActivity a = launch(1.0f);
+            call(a, "showPageImage", new Class<?>[]{int.class}, 4);
+            shotAt(a, "w" + s[0] + "x" + s[1] + "-plate-p4-rest", s[0], s[1]);
+            call(a, "showPage", new Class<?>[]{int.class}, 4);
+            shotAt(a, "w" + s[0] + "x" + s[1] + "-text-p4-rest", s[0], s[1]);
+        }
+
+        // the same page on a tablet, at rest and with a swipe in flight
+        MainActivity sw = launch(1.0f);
+        call(sw, "showPageImage", new Class<?>[]{int.class}, 4);
+        shotAt(sw, "tab-rest-p4", 1600, 2560);
+        PageView pv = findPage(sw.getWindow().getDecorView());
+        if (pv != null) {
+            pv.measure(View.MeasureSpec.makeMeasureSpec(1600, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(2560, View.MeasureSpec.EXACTLY));
+            pv.layout(0, 0, 1600, 2560);
+            long t = android.os.SystemClock.uptimeMillis();
+            pv.onTouchEvent(android.view.MotionEvent.obtain(t, t,
+                    android.view.MotionEvent.ACTION_DOWN, 300f, 1300f, 0));
+            for (int i = 1; i <= 8; i++) {
+                pv.onTouchEvent(android.view.MotionEvent.obtain(t, t + i * 16,
+                        android.view.MotionEvent.ACTION_MOVE, 300f + i * 60f, 1300f, 0));
+            }
+            shotAt(sw, "tab-midswipe-p4", 1600, 2560);
+            pv.onTouchEvent(android.view.MotionEvent.obtain(t, t + 160,
+                    android.view.MotionEvent.ACTION_UP, 780f, 1300f, 0));
+            pv.settleTurnNow();
+            ShadowLooper.idleMainLooper();
+            shotAt(sw, "tab-after-swipe", 1600, 2560);
+        }
     }
 }
