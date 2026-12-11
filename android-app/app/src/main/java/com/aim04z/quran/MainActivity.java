@@ -600,8 +600,6 @@ public class MainActivity extends Activity {
         if (status != null) status.setVisibility(v);
     }
 
-    private Bitmap frameBitmap;
-
     private Typeface markFont;
 
     /** A second face, used for one codepoint only: U+06DF, which KFGQPC Hafs draws as a dotted circle. */
@@ -636,20 +634,28 @@ public class MainActivity extends Activity {
         public void updateMeasureState(TextPaint tp) { tp.setTypeface(tf); }
     }
 
-    /** The plate's own frame with its text taken out: same ornament, same white field, same margins. */
-    private Bitmap frame() {
-        if (frameBitmap == null) {
-            try {
-                frameBitmap = BitmapFactory.decodeStream(getAssets().open("pages/frame.webp"));
-            } catch (Exception e) {
-                frameBitmap = null;
-            }
-        }
-        return frameBitmap;
+    // Pages 1 and 2 are the Complex's two illuminated opening plates, and text mode draws every
+    // page. Both are composed in the same plain frame the other 602 plates use: a pale green band
+    // round a white field, the surah and the juz above it, the text inside. The user's decision of
+    // 11 Dec 2026 is that those two pages are ordinary pages like the rest, so the frame is drawn
+    // here rather than taken from the plate, and the illuminated plates are never drawn.
+    // See docs/pages-1-2.md.
+    private static final int PAGE_W = 1080, PAGE_H = 1786;
+    private static final int FRAME_COLOR = 0xFFC0E2C9;   // the band colour measured on plate 3
+    private static final float BAND = 70f;               // band width measured on plate 3
+
+    private void drawPlateFrame(Canvas c) {
+        c.drawColor(0xFFFFFFFF);
+        Paint band = new Paint(Paint.ANTI_ALIAS_FLAG);
+        band.setStyle(Paint.Style.STROKE);
+        band.setStrokeWidth(BAND);
+        band.setColor(FRAME_COLOR);
+        // the band sits on the same lines as plate 3: x 0..70 and 1010..1080, y 73..143 and 1657..1727
+        c.drawRect(new android.graphics.RectF(BAND / 2f, 108f, PAGE_W - BAND / 2f, PAGE_H - 94f), band);
     }
 
-    // where the frame's white field sits in pages/frame.webp, in pixels
-    private static final float FIELD_L = 96f, FIELD_R = 984f, FIELD_T = 170f, FIELD_B = 1640f;
+    // the white field inside that band
+    private static final float FIELD_L = 116f, FIELD_R = 964f, FIELD_T = 168f, FIELD_B = 1638f;
 
     /** One word, or one ayah marker, of a composed line. */
     private static class Tok {
@@ -665,17 +671,23 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * Pages 1 and 2 are the Complex's two opening plates, which are medallions rather than the
-     * framed page the rest of the mushaf uses. They are composed here instead, in the same frame
-     * as the other 602 pages, from the same text and the same page breaks, at the same glyph size
-     * and line pitch. The 602 plates are untouched. See docs/pages-1-2.md.
+     * The user's standing decision: pages 1 and 2 are ordinary pages. The Complex prints them as
+     * illuminated medallions, and that plate must not come back for them. Any page listed here is
+     * composed in the plain frame instead of drawn from its plate.
+     */
+    private static boolean isPlainPage(int p) {
+        return p == 1 || p == 2;
+    }
+
+    /**
+     * Pages 1 and 2 are the Complex's two illuminated opening plates; text mode draws every page.
+     * Both are composed here in the plain frame the other 602 plates use, from the same text and
+     * the same page breaks. The other 602 plates are drawn untouched. See docs/pages-1-2.md.
      */
     private Bitmap composeOpeningPage(int pageNo, List<float[]> outPolys, int[] outSurahs, int[] outAyahs) {
-        Bitmap frame = frame();
-        if (frame == null) return null;
-        Bitmap out = Bitmap.createBitmap(frame.getWidth(), frame.getHeight(), Bitmap.Config.ARGB_8888);
+        Bitmap out = Bitmap.createBitmap(PAGE_W, PAGE_H, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(out);
-        c.drawBitmap(frame, 0f, 0f, null);
+        drawPlateFrame(c);
 
         // pageStart[0] is ayah 1, so page p runs from pageStart[p-1] up to pageStart[p]-1
         int from = data.pageStart[pageNo - 1];
@@ -689,7 +701,7 @@ public class MainActivity extends Activity {
         ink.setTextAlign(Paint.Align.LEFT);
         c.drawText("سُورَةُ " + data.surahs.get(surahNo - 1).ar, 74f, 44f, ink);
         ink.setTextAlign(Paint.Align.RIGHT);
-        c.drawText(juzArabic(data.juzOf(from)), frame.getWidth() - 74f, 44f, ink);
+        c.drawText(juzArabic(data.juzOf(from)), PAGE_W - 74f, 44f, ink);
 
         // the font paints final letters outside their advance width, so the paragraph keeps a
         // margin of its own inside the field or the last word of a line is clipped
@@ -982,7 +994,7 @@ public class MainActivity extends Activity {
     /** One page as a bitmap, without touching the view: the plate, or our text mode. */
     private Bitmap pageBitmap(int p) {
         try {
-            if (p <= 2 || !imageMode) {
+            if (isPlainPage(p) || !imageMode) {
                 return composeOpeningPage(p, new ArrayList<>(), new int[0], new int[0]);
             }
             String name = p < 10 ? "00" + p : (p < 100 ? "0" + p : "" + p);
@@ -994,7 +1006,7 @@ public class MainActivity extends Activity {
 
     private void loadPageImage(PageView pv) {
         try {
-            if (page <= 2 || !imageMode) {
+            if (isPlainPage(page) || !imageMode) {
                 List<float[]> polys = new ArrayList<>();
                 int n = data.pageStart.length;
                 int count = (page < n ? data.pageStart[page] : data.ayahTotal + 1) - data.pageStart[page - 1];
