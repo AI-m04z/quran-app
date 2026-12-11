@@ -785,7 +785,7 @@ public class MainActivity extends Activity {
         bottom.setOrientation(LinearLayout.HORIZONTAL);
         bottom.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         bottom.setGravity(Gravity.CENTER_VERTICAL);
-        bottom.setBackgroundColor(0xF7FFFFFF);
+        bottom.setBackgroundColor(BAR);   // themed, so the footer is dark at night too
         bottom.setPadding(dp(8), dp(4), dp(8), dp(4));
         Button prev = navButton("السابقة");
         prev.setEnabled(page > 1);
@@ -1022,6 +1022,8 @@ public class MainActivity extends Activity {
         try {
             String name = page < 10 ? "00" + page : (page < 100 ? "0" + page : "" + page);
             Bitmap bmp = BitmapFactory.decodeStream(getAssets().open("pages/" + name + ".webp"));
+            // night mode is a transform on the plate itself, so the page is dark, not just the chrome
+            if (night) bmp = NightPlate.apply(bmp);
             String js = readAsset("pages/" + name + ".json");
             JSONArray arr = new JSONArray(js);
             List<float[]> polys = new ArrayList<>();
@@ -1413,8 +1415,26 @@ public class MainActivity extends Activity {
             t.setLineSpacing(dp(4), 1.25f);
             body.addView(t);
         }
+        body.setPadding(0, 0, 0, dp(10));
         sc.addView(body);
-        card.addView(sc, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(240)));
+        sc.setVerticalScrollBarEnabled(true);
+        sc.setScrollbarFadingEnabled(false);
+        // A soft edge instead of a hard cut: the last line fades out at the sheet's edge and the
+        // scrollbar stays put, so it reads as "there is more below", not as a broken line.
+        FrameLayout holder = new FrameLayout(this);
+        holder.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        holder.addView(sc, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        View fade = new View(this);
+        fade.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
+                new int[]{CARD, CARD & 0x00FFFFFF}));
+        fade.setClickable(false);
+        fade.setFocusable(false);
+        fade.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        holder.addView(fade, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(26), Gravity.BOTTOM));
+        card.addView(holder, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(240)));
 
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);

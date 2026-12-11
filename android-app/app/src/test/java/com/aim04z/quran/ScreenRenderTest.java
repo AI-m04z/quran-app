@@ -311,6 +311,8 @@ public class ScreenRenderTest {
         call(nt, "buildAbout", new Class<?>[]{});
         shot(nt, "night-about");
         MainActivity nt2 = launch(1.0f);
+        call(nt2, "showPageImage", new Class<?>[]{int.class}, 1);
+        shot(nt2, "night-page-1");
         call(nt2, "showTab", new Class<?>[]{int.class}, 1);
         call(nt2, "showChapter", new Class<?>[]{List.class}, firstChapter(nt2));
         shot(nt2, "night-adhkar");
