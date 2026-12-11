@@ -1,0 +1,157 @@
+package com.aim04z.quran;
+
+import android.content.Context;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Everything shown in the app comes from the verified data files that ship in assets/.
+ * Nothing here generates or edits religious text.
+ */
+public class Data {
+
+    public static class Ayah {
+        public int number;
+        public int global;
+        public String text;
+    }
+
+    public static class Surah {
+        public int number;
+        public int ayahCount;
+        public int firstGlobal;
+        public String ar, tr, en, revelation;
+        public List<Ayah> ayahs = new ArrayList<>();
+    }
+
+    public static class Dhikr {
+        public int hisn;
+        public int chapter;
+        public String chapterTitle, title, arabic, reference, repeatText, gradingNote;
+    }
+
+    public static class Occ {
+        public String nameAr, nameEn, date, label;
+    }
+
+    public List<Surah> surahs = new ArrayList<>();
+    public List<Dhikr> adhkar = new ArrayList<>();
+    public List<Occ> occurrences = new ArrayList<>();
+
+    public String methodName = "";
+    public String editionTitle = "";
+    public String adhkarSource = "";
+    public double fajrAngle = 19.5;
+    public double ishaAngle = 17.5;
+    public int adhkarTotal = 0;
+    public int adhkarExcluded = 0;
+    public int ayahTotal = 0;
+
+    private static String read(Context c, String name) throws Exception {
+        InputStream in = c.getAssets().open(name);
+        ByteArrayOutputStream bo = new ByteArrayOutputStream();
+        byte[] buf = new byte[65536];
+        int n;
+        while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+        in.close();
+        return new String(bo.toByteArray(), "UTF-8");
+    }
+
+    public static Data load(Context c) throws Exception {
+        Data d = new Data();
+
+        JSONObject q = new JSONObject(read(c, "quran.json"));
+        d.ayahTotal = q.optInt("ayah_total");
+        JSONObject ed = q.optJSONObject("edition");
+        if (ed != null) d.editionTitle = ed.optString("title");
+        JSONArray ss = q.getJSONArray("surahs");
+        for (int i = 0; i < ss.length(); i++) {
+            JSONObject o = ss.getJSONObject(i);
+            Surah s = new Surah();
+            s.number = o.getInt("number");
+            s.ar = o.getString("name_arabic");
+            s.tr = o.getString("name_transliteration");
+            s.en = o.getString("name_english");
+            s.revelation = o.optString("revelation");
+            s.ayahCount = o.getInt("ayah_count");
+            s.firstGlobal = o.getInt("first_global_ayah");
+            JSONArray as = o.getJSONArray("ayahs");
+            for (int j = 0; j < as.length(); j++) {
+                JSONObject a = as.getJSONObject(j);
+                Ayah ay = new Ayah();
+                ay.number = a.getInt("number");
+                ay.global = a.getInt("global");
+                ay.text = a.getString("text");
+                s.ayahs.add(ay);
+            }
+            d.surahs.add(s);
+        }
+
+        JSONObject ad = new JSONObject(read(c, "adhkar.json"));
+        JSONObject src = ad.optJSONObject("source");
+        if (src != null) d.adhkarSource = src.optString("name");
+        JSONArray en = ad.getJSONArray("entries");
+        d.adhkarTotal = en.length();
+        for (int i = 0; i < en.length(); i++) {
+            JSONObject o = en.getJSONObject(i);
+            if (!"ready".equals(o.optString("ship_status"))) {
+                d.adhkarExcluded++;
+                continue;
+            }
+            Dhikr k = new Dhikr();
+            k.hisn = o.optInt("hisn_number");
+            JSONObject ch = o.optJSONObject("chapter");
+            if (ch != null) {
+                k.chapter = ch.optInt("number");
+                k.chapterTitle = ch.optString("title");
+            }
+            k.title = o.optString("title");
+            StringBuilder sb = new StringBuilder();
+            JSONArray rec = o.optJSONArray("recitation");
+            if (rec != null) {
+                for (int j = 0; j < rec.length(); j++) {
+                    if (j > 0) sb.append("\n\n");
+                    sb.append(rec.getJSONObject(j).optString("arabic"));
+                }
+            }
+            k.arabic = sb.toString();
+            k.reference = o.optString("source_reference");
+            int r = o.optInt("repeat", 1);
+            k.repeatText = r > 1 ? ("التكرار: " + r + " مرات") : "";
+            k.gradingNote = o.optString("grading_note");
+            d.adhkar.add(k);
+        }
+
+        JSONObject cal = new JSONObject(read(c, "calendar.json"));
+        JSONArray occ = cal.getJSONArray("occurrences");
+        for (int i = 0; i < occ.length(); i++) {
+            JSONObject o = occ.getJSONObject(i);
+            Occ oc = new Occ();
+            oc.nameAr = o.optString("name_ar");
+            oc.nameEn = o.optString("name_en");
+            oc.date = o.optString("gregorian_expected");
+            oc.label = o.optString("label");
+            if (oc.date.length() >= 10) d.occurrences.add(oc);
+        }
+
+        JSONObject pc = new JSONObject(read(c, "prayer-config.json"));
+        JSONObject calc = pc.optJSONObject("calculation");
+        if (calc != null) {
+            d.methodName = calc.optString("method_name");
+            d.fajrAngle = calc.optDouble("fajr_angle", 19.5);
+            d.ishaAngle = calc.optDouble("isha_angle", 17.5);
+        }
+        return d;
+    }
+
+    /** Audio URL for one ayah, built from the pattern everyayah.com serves and the manifest records. */
+    public static String audioUrl(int surah, int ayah) {
+        return String.format(java.util.Locale.US,
+                "https://everyayah.com/data/Alafasy_128kbps/%03d%03d.mp3", surah, ayah);
+    }
+}

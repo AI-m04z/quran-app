@@ -1,0 +1,21 @@
+{
+  "calculation": {
+    "method_id": 5,
+    "method_name": "Egyptian General Authority of Survey",
+    "fajr_angle": 19.5,
+    "isha_angle": 17.5,
+    "asr": "standard (Shafi'i)",
+    "source": "https://api.aladhan.com/v1/methods",
+    "why": "This is the method Aladhan lists for Egypt and the one used for the country's printed timetables."
+  },
+  "how": {
+    "library": "adhan-js",
+    "licence": "MIT",
+    "url": "https://github.com/batoulapps/adhan-js",
+    "note": "Times are computed on the device with high-precision astronomical equations, so the adhan fires with no network. The Aladhan API is used for checking a computed day, not for the daily run."
+  },
+  "limitations": [
+    "A calculation is not an announcement. Local mosques may differ by a few minutes; the app should say which method it used and let the user adjust.",
+    "High latitudes need a twilight rule (angle-based is the default in this config). Egypt does not, but the setting should exist for travel."
+  ]
+}
