@@ -299,6 +299,20 @@ public class ScreenRenderTest {
         nb.compress(Bitmap.CompressFormat.PNG, 100, no);
         no.close();
 
+        // night: the plate stays exactly as printed, the chrome and the surface go dark
+        Context nightApp = RuntimeEnvironment.getApplication();
+        nightApp.getSharedPreferences("quran", Context.MODE_PRIVATE).edit()
+                .putString("theme", "night").commit();
+        MainActivity nt = launch(1.0f);
+        call(nt, "showPageImage", new Class<?>[]{int.class}, 4);
+        shot(nt, "night-page-4");
+        call(nt, "buildIndex", new Class<?>[]{int.class}, 0);
+        shot(nt, "night-index");
+        call(nt, "buildAbout", new Class<?>[]{});
+        shot(nt, "night-about");
+        nightApp.getSharedPreferences("quran", Context.MODE_PRIVATE).edit()
+                .putString("theme", "day").commit();
+
         MainActivity big = launch(1.8f);
         call(big, "showPage", new Class<?>[]{int.class}, 1);
         shot(big, "8-page-1-largest");
