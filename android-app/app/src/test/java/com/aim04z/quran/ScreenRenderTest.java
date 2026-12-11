@@ -87,6 +87,18 @@ public class ScreenRenderTest {
         return null;
     }
 
+    private PageView findPage(View v) {
+        if (v instanceof PageView) return (PageView) v;
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                PageView r = findPage(g.getChildAt(i));
+                if (r != null) return r;
+            }
+        }
+        return null;
+    }
+
     private List<Data.Dhikr> firstChapter(MainActivity a) throws Exception {
         Map<Integer, List<Data.Dhikr>> byChapter = new LinkedHashMap<>();
         for (Data.Dhikr k : data(a).adhkar) {
@@ -172,6 +184,29 @@ public class ScreenRenderTest {
         if (sv != null) {
             sv.scrollTo(0, 10000);
             shot(alex, "5c-prayer-alex-compass");
+        }
+
+
+        // a swipe in flight: the page follows the finger and the next page is already in place
+        MainActivity sw = launch(1.0f);
+        call(sw, "showPage", new Class<?>[]{int.class}, 3);
+        PageView pv3 = findPage(sw.getWindow().getDecorView());
+        if (pv3 != null) {
+            pv3.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY));
+            pv3.layout(0, 0, W, H);
+            long t = android.os.SystemClock.uptimeMillis();
+            pv3.onTouchEvent(android.view.MotionEvent.obtain(t, t, android.view.MotionEvent.ACTION_DOWN, 200f, 1200f, 0));
+            for (int i = 1; i <= 8; i++) {
+                pv3.onTouchEvent(android.view.MotionEvent.obtain(t, t + i * 16,
+                        android.view.MotionEvent.ACTION_MOVE, 200f + i * 45f, 1200f, 0));
+            }
+            shot(sw, "p03-swipe-in-flight");
+            pv3.onTouchEvent(android.view.MotionEvent.obtain(t, t + 160,
+                    android.view.MotionEvent.ACTION_UP, 560f, 1200f, 0));
+            pv3.settleTurnNow();
+            ShadowLooper.idleMainLooper();
+            shot(sw, "p04-after-swipe");
         }
 
         MainActivity big = launch(1.8f);

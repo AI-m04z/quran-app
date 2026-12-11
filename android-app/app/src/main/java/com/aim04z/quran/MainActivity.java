@@ -444,7 +444,7 @@ public class MainActivity extends Activity {
         Button prev = navButton("السابقة");
         prev.setEnabled(page > 1);
         prev.setAlpha(page > 1 ? 1f : 0.35f);
-        prev.setOnClickListener(v -> showPageImage(page - 1));
+        prev.setOnClickListener(v -> showPage(page - 1));
         bottom.addView(prev);
         TextView num = new TextView(this);
         num.setText(arabicNumber(page));
@@ -455,7 +455,7 @@ public class MainActivity extends Activity {
         Button next = navButton("التالية");
         next.setEnabled(page < total);
         next.setAlpha(page < total ? 1f : 0.35f);
-        next.setOnClickListener(v -> showPageImage(page + 1));
+        next.setOnClickListener(v -> showPage(page + 1));
         bottom.addView(next);
 
         frame.addView(top, 0, new LinearLayout.LayoutParams(
@@ -473,6 +473,14 @@ public class MainActivity extends Activity {
         };
         pv.setOnAyahLongPress((surah, ayah, x, y) -> showAyahMenu(surah, ayah, x, y));
         pv.setOnAyahTap((surah, ayah) -> dismissAyahMenu());
+        // a sideways swipe turns the page, the next page following the finger
+        pv.setPager(new PageView.Pager() {
+            @Override
+            public Bitmap pageBitmap(int delta) { return neighbourPageBitmap(page + delta); }
+
+            @Override
+            public void onPageTurn(int delta) { showPage(page + delta); }
+        });
 
         loadPageImage(pv);
         setContent(frame);
@@ -856,6 +864,36 @@ public class MainActivity extends Activity {
         t.setPadding(dp(18), dp(13), dp(18), dp(13));
         t.setBackgroundResource(0);
         return t;
+    }
+
+    /** The page next to this one, kept for the length of a swipe so it can follow the finger. */
+    private Bitmap neighbourCache;
+    private int neighbourPage = 0;
+
+    private Bitmap neighbourPageBitmap(int p) {
+        if (data == null) return null;
+        int total = data.pageStart.length;
+        if (p < 1 || p > total) return null;
+        if (neighbourCache != null && neighbourPage == p) return neighbourCache;
+        Bitmap b = pageBitmap(p);
+        if (b != null) {
+            neighbourCache = b;
+            neighbourPage = p;
+        }
+        return b;
+    }
+
+    /** One page as a bitmap, without touching the view: the plate, or our text mode. */
+    private Bitmap pageBitmap(int p) {
+        try {
+            if (p <= 2 || !imageMode) {
+                return composeOpeningPage(p, new ArrayList<>(), new int[0], new int[0]);
+            }
+            String name = p < 10 ? "00" + p : (p < 100 ? "0" + p : "" + p);
+            return BitmapFactory.decodeStream(getAssets().open("pages/" + name + ".webp"));
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     private void loadPageImage(PageView pv) {
