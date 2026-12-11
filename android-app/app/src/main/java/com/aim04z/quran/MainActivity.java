@@ -1,6 +1,7 @@
 package com.aim04z.quran;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -66,7 +67,7 @@ public class MainActivity extends Activity {
     private static final double LAT = 30.0444;
     private static final double LON = 31.2357;
     private static final double TZ = 2.0;
-    private static final String TZ_ID = "Africa/Cairo";
+    static final String TZ_ID = "Africa/Cairo";
 
     // the place the times are for: picked by hand, or taken from the phone
     private String placeName = "القاهرة";
@@ -128,6 +129,18 @@ public class MainActivity extends Activity {
     private boolean imageMode = true;
     private boolean barsHidden = false;
     private View headerBar, tabBar;
+    // which screen inside the current tab, so Android back knows where it is
+    private static final int SCREEN_READING = 0, SCREEN_INDEX = 1, SCREEN_ABOUT = 2,
+            SCREEN_ADHKAR = 3, SCREEN_CHAPTER = 4, SCREEN_PRAYER = 5, SCREEN_DAYS = 6;
+    private int screen = SCREEN_READING;
+    private TextView adhanCountdown;
+    private final android.os.Handler ticker = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable tick = new Runnable() {
+        public void run() {
+            updateCountdown();
+            ticker.postDelayed(this, 1000);
+        }
+    };
     private TafsirStore tafsir;
     private static final int PANEL_ID = 0x7f0f0001;
     private float scale = 1f;
@@ -151,8 +164,58 @@ public class MainActivity extends Activity {
         root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         root.setBackgroundColor(BG);
 
-        // No header block at all: no app title, no subtitle, no text-size buttons. Pinch zooms
-        // the page, so the top of the app is the tabs and the thin page row.
+        // The header: the app's name, the line under it, and the text-size control. It stays on
+        // every screen above the tabs, and hides with the rest of the chrome in immersive reading.
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setBackgroundColor(BG);
+        header.setPadding(dp(16), dp(12), dp(12), dp(10));
+
+        LinearLayout titles = new LinearLayout(this);
+        titles.setOrientation(LinearLayout.VERTICAL);
+        TextView appTitle = new TextView(this);
+        appTitle.setText("القرآن الكريم");
+        appTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        appTitle.setTypeface(Typeface.DEFAULT_BOLD);
+        appTitle.setTextColor(INK);
+        appTitle.setTextDirection(View.TEXT_DIRECTION_RTL);
+        appTitle.setGravity(Gravity.RIGHT);
+        titles.addView(appTitle);
+        TextView appSub = new TextView(this);
+        appSub.setText("مصحف كامل · تلاوة · أذكار · مواقيت");
+        appSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
+        appSub.setTextColor(MUTED);
+        appSub.setTextDirection(View.TEXT_DIRECTION_RTL);
+        appSub.setGravity(Gravity.RIGHT);
+        appSub.setPadding(0, dp(2), 0, 0);
+        titles.addView(appSub);
+        header.addView(titles, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        LinearLayout sizeBox = new LinearLayout(this);
+        sizeBox.setOrientation(LinearLayout.HORIZONTAL);
+        sizeBox.setGravity(Gravity.CENTER_VERTICAL);
+        Button minus = sizeButton("أ-");
+        minus.setOnClickListener(v -> changeScale(-0.1f));
+        scaleLabel = new TextView(this);
+        scaleLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        scaleLabel.setTextColor(MUTED);
+        scaleLabel.setGravity(Gravity.CENTER);
+        scaleLabel.setPadding(dp(5), 0, dp(5), 0);
+        Button plus = sizeButton("أ+");
+        plus.setOnClickListener(v -> changeScale(0.1f));
+        sizeBox.addView(minus);
+        sizeBox.addView(scaleLabel);
+        sizeBox.addView(plus);
+        header.addView(sizeBox);
+        headerBar = header;
+        root.addView(header);
+
+        View headerRule = new View(this);
+        headerRule.setBackgroundColor(LINE);
+        root.addView(headerRule, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(1))));
 
         HorizontalScrollView tabScroll = new HorizontalScrollView(this);
         tabScroll.setHorizontalScrollBarEnabled(false);
@@ -217,6 +280,9 @@ public class MainActivity extends Activity {
                             if (problem != null) {
                                 showFatal(problem);
                             } else {
+                                AdhanService.channels(MainActivity.this);
+                                AdhanSchedule.scheduleNext(MainActivity.this);
+                                askNotifications();
                                 showTab(0);
                                 status.setText(arabicNumber(d.surahs.size()) + " سورة · "
                                         + arabicNumber(d.ayahTotal) + " آية · "
@@ -245,7 +311,7 @@ public class MainActivity extends Activity {
 
     private void updateScaleLabel() {
         if (scaleLabel != null) {
-            scaleLabel.setText(Math.round(scale * 100) + "%");
+            scaleLabel.setText(arabicNumber(Math.round(scale * 100)) + "٪");
         }
     }
 
@@ -286,6 +352,32 @@ public class MainActivity extends Activity {
         setContent(tv);
     }
 
+    /**
+     * Back always lands on the reading page: from a panel, from the index, from another tab,
+     * from a chapter. Only from the reading page itself does it leave the app, which is the one
+     * place where leaving is what the reader means.
+     */
+    @Override
+    public void onBackPressed() {
+        if (closePanel()) return;
+        if (ayahMenu != null) { dismissAyahMenu(); return; }
+        if (tab != 0 || screen != SCREEN_READING) {
+            showTab(0);
+            return;
+        }
+        super.onBackPressed();
+    }
+
+    /** Closes the tafsir panel if one is open. Returns true when there was one. */
+    private boolean closePanel() {
+        View p = findViewById(PANEL_ID);
+        if (p != null && p.getParent() instanceof ViewGroup) {
+            ((ViewGroup) p.getParent()).removeView(p);
+            return true;
+        }
+        return false;
+    }
+
     private void showTab(int i) {
         if (data == null) return;
         tab = i;
@@ -294,6 +386,7 @@ public class MainActivity extends Activity {
             tabs[k].setTypeface(k == i ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
         }
         content.removeAllViews();
+        stopTicking();
         if (i == 0) buildRead();
         else if (i == 1) buildAdhkar();
         else if (i == 2) buildPrayer();
@@ -308,6 +401,7 @@ public class MainActivity extends Activity {
 
     /** The surah index: it only jumps into the page view, it is not the reading surface. */
     private void buildIndex() {
+        screen = SCREEN_INDEX;
         List<String[]> rows = new ArrayList<>();
         for (Data.Surah s : data.surahs) {
             rows.add(new String[]{s.ar, s.tr + " · " + arabicNumber(s.ayahCount) + " آية · "
@@ -328,6 +422,7 @@ public class MainActivity extends Activity {
 
     /** Every source the app ships, with its licence, in one place. */
     public void buildAbout() {
+        screen = SCREEN_ABOUT;
         ScrollView sv = new ScrollView(this);
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -411,6 +506,7 @@ public class MainActivity extends Activity {
         frame.addView(pageHost, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         ayahMenuHost = pageHost;
+        screen = SCREEN_READING;
         ayahMenu = null;
 
         final LinearLayout top = new LinearLayout(this);
@@ -1105,6 +1201,7 @@ public class MainActivity extends Activity {
         box.addView(bottom);
 
         frame.addView(box);
+        screen = SCREEN_READING;
         setContent(frame);
     }
 
@@ -1371,6 +1468,7 @@ public class MainActivity extends Activity {
     // ---------- adhkar ----------
 
     private void buildAdhkar() {
+        screen = SCREEN_ADHKAR;
         final Map<Integer, List<Data.Dhikr>> byChapter = new LinkedHashMap<>();
         for (Data.Dhikr k : data.adhkar) {
             List<Data.Dhikr> l = byChapter.get(k.chapter);
@@ -1403,6 +1501,7 @@ public class MainActivity extends Activity {
     }
 
     private void showChapter(final List<Data.Dhikr> entries) {
+        screen = SCREEN_CHAPTER;
         ScrollView sv = new ScrollView(this);
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -1458,6 +1557,7 @@ public class MainActivity extends Activity {
     // ---------- prayer ----------
 
     private void buildPrayer() {
+        screen = SCREEN_PRAYER;
         Calendar now = Calendar.getInstance(TimeZone.getTimeZone(TZ_ID));
         int y = now.get(Calendar.YEAR), m = now.get(Calendar.MONTH) + 1, d = now.get(Calendar.DAY_OF_MONTH);
         Qibla.Method method = Qibla.method(methodId);
@@ -1538,19 +1638,14 @@ public class MainActivity extends Activity {
             col.addView(row, lp);
         }
 
-        TextView countdown = new TextView(this);
-        if (next >= 0) {
-            int mins = (int) Math.round((t[next] - nowH) * 60);
-            countdown.setText("باقي " + arabicNumber(mins / 60) + " ساعة و" + arabicNumber(mins % 60)
-                    + " دقيقة على " + Prayer.NAMES_AR[next]);
-        } else {
-            countdown.setText("خلصت مواقيت النهاردة");
-        }
-        countdown.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(15));
-        countdown.setTextColor(ACCENT);
-        countdown.setTypeface(Typeface.DEFAULT_BOLD);
-        countdown.setPadding(dp(6), dp(10), dp(6), dp(4));
-        col.addView(countdown);
+        adhanCountdown = new TextView(this);
+        adhanCountdown.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(15));
+        adhanCountdown.setTextColor(ACCENT);
+        adhanCountdown.setTypeface(Typeface.DEFAULT_BOLD);
+        adhanCountdown.setPadding(dp(6), dp(10), dp(6), dp(4));
+        col.addView(adhanCountdown);
+        updateCountdown();
+        startTicking();
 
         TextView note = new TextView(this);
         note.setText("المواقيت محسوبة، مش إعلان. المسجد المحلي ممكن يفرق دقايق.");
@@ -1560,10 +1655,187 @@ public class MainActivity extends Activity {
         col.addView(note);
 
         col.addView(qiblaCard(), lp());
+        col.addView(adhanCard(), lp());
 
         sv.addView(col);
         setContent(sv);
         startCompass();
+    }
+
+    private void startTicking() {
+        ticker.removeCallbacks(tick);
+        ticker.post(tick);
+    }
+
+    private void stopTicking() {
+        ticker.removeCallbacks(tick);
+        adhanCountdown = null;
+    }
+
+    /** The countdown to the next adhan, kept current while the prayer screen is open. */
+    private void updateCountdown() {
+        if (adhanCountdown == null) return;
+        long now = System.currentTimeMillis();
+        long[] next = AdhanTimes.next(this, now);
+        if (next == null) {
+            adhanCountdown.setText("مفيش مواقيت متاحة");
+            return;
+        }
+        long ms = Math.max(0, next[0] - now);
+        long h = ms / 3600000L, m = (ms / 60000L) % 60, sec = (ms / 1000L) % 60;
+        String name = AdhanTimes.NAMES_AR[(int) next[1]];
+        String clock = Prayer.clock(AdhanTimes.hoursOf(next[0]));
+        adhanCountdown.setText("باقي " + arabicNumber((int) h) + ":" + two((int) m) + ":" + two((int) sec)
+                + " على أذان " + name + " · " + clock);
+    }
+
+    private static String two(int v) {
+        String s = arabicNumber(v);
+        return s.length() < 2 ? "٠" + s : s;
+    }
+
+    /** The adhan settings: a master switch, one switch per prayer, the reminder, and a test. */
+    private View adhanCard() {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(16), dp(14), dp(16), dp(14));
+        card.setBackground(rounded(CARD, STROKE, 18));
+
+        TextView title = new TextView(this);
+        title.setText("الأذان");
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(17));
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setTextColor(INK);
+        card.addView(title);
+
+        TextView sub = new TextView(this);
+        sub.setText("بيشتغل في معاده حتى لو التطبيق مقفول");
+        sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(11));
+        sub.setTextColor(MUTED);
+        sub.setPadding(0, dp(3), 0, dp(10));
+        card.addView(sub);
+
+        card.addView(switchRow("الأذان", AdhanPrefs.master(this), on -> {
+            AdhanPrefs.setMaster(this, on);
+            if (on) {
+                askNotifications();
+                AdhanSchedule.scheduleNext(this);
+            } else {
+                AdhanSchedule.cancelAll(this);
+                stopService(new Intent(this, AdhanService.class));
+            }
+            buildPrayer();
+        }));
+
+        final LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setPadding(0, dp(4), 0, dp(4));
+        for (int i = 0; i < AdhanTimes.NAMES_AR.length; i++) {
+            final int idx = i;
+            list.addView(switchRow(AdhanTimes.NAMES_AR[i], AdhanPrefs.prayer(this, i), on -> {
+                AdhanPrefs.setPrayer(this, idx, on);
+                AdhanSchedule.scheduleNext(this);
+            }));
+        }
+        list.setAlpha(AdhanPrefs.master(this) ? 1f : 0.45f);
+        card.addView(list);
+
+        TextView reminderLabel = new TextView(this);
+        reminderLabel.setText("تنبيه قبل الأذان");
+        reminderLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(13));
+        reminderLabel.setTextColor(INK);
+        reminderLabel.setPadding(0, dp(12), 0, dp(6));
+        card.addView(reminderLabel);
+
+        LinearLayout choices = new LinearLayout(this);
+        choices.setOrientation(LinearLayout.HORIZONTAL);
+        choices.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        int current = AdhanPrefs.reminder(this);
+        for (int minutes : AdhanPrefs.REMINDER_CHOICES) {
+            final int mins = minutes;
+            Button b = navButton(mins == 0 ? "بدون" : arabicNumber(mins) + " د");
+            boolean on = current == mins;
+            b.setTextColor(on ? 0xFFFFFFFF : ACCENT);
+            b.setBackground(rounded(on ? ACCENT : 0xFFF1EEE5, on ? ACCENT : STROKE, 14));
+            b.setOnClickListener(v -> {
+                AdhanPrefs.setReminder(this, mins);
+                AdhanSchedule.scheduleNext(this);
+                buildPrayer();
+            });
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            cp.leftMargin = dp(6);
+            choices.addView(b, cp);
+        }
+        card.addView(choices);
+
+        if (!AdhanSchedule.canBeExact(this)) {
+            TextView warn = new TextView(this);
+            warn.setText("أندرويد مش سامح بالمنبه الدقيق، فالوقت ممكن يتأخر شوية.");
+            warn.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(11));
+            warn.setTextColor(GOLD);
+            warn.setPadding(0, dp(10), 0, dp(2));
+            card.addView(warn);
+            Button allow = navButton("اسمح بالمنبه الدقيق");
+            allow.setOnClickListener(v -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    try {
+                        startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                                android.net.Uri.parse("package:" + getPackageName())));
+                    } catch (Exception ignored) { }
+                }
+            });
+            card.addView(allow);
+        }
+
+        if (AdhanService.playing()) {
+            Button stop = navButton("إيقاف الأذان");
+            stop.setTextColor(0xFFFFFFFF);
+            stop.setBackground(rounded(ACCENT, ACCENT, 14));
+            stop.setOnClickListener(v -> {
+                stopService(new Intent(this, AdhanService.class));
+                buildPrayer();
+            });
+            card.addView(stop);
+        } else {
+            Button test = navButton("جرّب الأذان");
+            test.setOnClickListener(v -> {
+                askNotifications();
+                Intent i = new Intent(this, AdhanService.class)
+                        .setAction(AdhanSchedule.ACTION_ADHAN).putExtra("prayer", 1);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(i);
+                else startService(i);
+                card.postDelayed(this::buildPrayer, 600);
+            });
+            card.addView(test);
+        }
+        return card;
+    }
+
+    /** One labelled switch. The label stays readable; the switch sits at the far edge. */
+    private View switchRow(String label, boolean on, java.util.function.Consumer<Boolean> changed) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, dp(6), 0, dp(6));
+        TextView t = new TextView(this);
+        t.setText(label);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(15));
+        t.setTextColor(INK);
+        row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        final ToggleView sw = new ToggleView(this);
+        sw.setOn(on);
+        sw.setOnToggle(() -> changed.accept(sw.isOn()));
+        row.addView(sw);
+        return row;
+    }
+
+    private void askNotifications() {
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 42);
+        }
     }
 
     private LinearLayout.LayoutParams lp() {
@@ -1795,6 +2067,7 @@ public class MainActivity extends Activity {
     // ---------- days ----------
 
     private void buildDays() {
+        screen = SCREEN_DAYS;
         Calendar now = Calendar.getInstance(TimeZone.getTimeZone(TZ_ID));
         String today = String.format(java.util.Locale.US, "%04d-%02d-%02d",
                 now.get(Calendar.YEAR), now.get(Calendar.MONTH) + 1, now.get(Calendar.DAY_OF_MONTH));
@@ -1945,9 +2218,13 @@ public class MainActivity extends Activity {
         Button b = new Button(this);
         b.setText(label);
         b.setAllCaps(false);
-        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         b.setTextColor(ACCENT);
-        b.setPadding(dp(12), dp(4), dp(12), dp(4));
+        b.setPadding(dp(10), dp(3), dp(10), dp(3));
+        b.setMinWidth(0);
+        b.setMinimumWidth(0);
+        b.setMinHeight(0);
+        b.setMinimumHeight(0);
         b.setBackground(rounded(0xFFF1EEE5, STROKE, 14));
         return b;
     }
@@ -1975,7 +2252,7 @@ public class MainActivity extends Activity {
         return data.methodName;
     }
 
-    private static String arabicNumber(int n) {
+    public static String arabicNumber(int n) {
         return arabicNumberStr(String.valueOf(n));
     }
 
@@ -1997,11 +2274,13 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         stopCompass();
+        stopTicking();
         super.onPause();
     }
 
     protected void onDestroy() {
         stopCompass();
+        stopTicking();
         stopAudio();
         super.onDestroy();
     }

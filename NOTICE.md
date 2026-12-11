@@ -1,6 +1,7 @@
 # Notices and attribution
 
-This repository redistributes text and data under the terms below. It ships no audio files.
+This repository redistributes text, data and one audio recording under the terms below. The
+only audio file it ships is the adhan recording described near the end.
 
 ## Quran text
 
@@ -43,3 +44,29 @@ Aladhan (https://aladhan.com) for calculation methods. adhan-js (https://github.
 ## Authority for the Hijri month
 
 Egypt's Dar al-Ifta (https://www.dar-alifta.org) announces the confirmed start of each Hijri month after sighting. Dates computed in this repository are expected dates, not the religious date.
+
+## Adhan audio (bundled)
+
+"The Adhan - Muslim Call to Prayer - Aaqib Azeez.mp3"
+File: `android-app/app/src/main/res/raw/adhan.mp3`
+sha256 0faa59e2028bbb2f60a670b53ec89ffcf628f3c195b43fb41d9bdbc99000c1b3
+Length 1:26, MP3, 44.1 kHz stereo, 133 kbps.
+Source: https://commons.wikimedia.org/wiki/File:The_Adhan_-_Muslim_Call_to_Prayer_-_Aaqib_Azeez.mp3
+Uploader: Wikimedia Commons user Atcovi, who published it as their own work and dedicated it to
+the public domain under CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/).
+The recording is credited on the file page to Aaqib Azeez.
+
+CC0 places the recording in the public domain: it may be copied, redistributed and bundled
+without conditions. We credit the uploader and the reciter anyway.
+
+What was checked before bundling: the file page's licence metadata reads CC0, the uploader marks
+it as own work, and the recording was played back and transcribed to confirm it is a complete
+standard adhan (Allahu akbar four times, the two shahadas twice each, hayya ala al-salah twice,
+hayya ala al-falah twice, allahu akbar twice, la ilaha illa allah). The hash above is the exact
+file in the APK.
+
+What could not be checked: the uploader's own-work claim is theirs to make. There is no separate
+chain of custody from the recording studio to Wikimedia Commons. If that is not good enough for a
+published release, the alternatives are a recording commissioned or donated directly by a muadhin
+with a signed grant, or shipping the app without a bundled adhan and letting the reader choose a
+file from their own device.

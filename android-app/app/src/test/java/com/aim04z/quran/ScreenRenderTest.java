@@ -209,6 +209,33 @@ public class ScreenRenderTest {
             shot(sw, "p04-after-swipe");
         }
 
+
+        // the adhan settings, and the notification the adhan posts
+        MainActivity ad = launch(1.0f);
+        call(ad, "showTab", new Class<?>[]{int.class}, 2);
+        android.widget.ScrollView adsv = findScroll(ad.getWindow().getDecorView());
+        if (adsv != null) {
+            View adRoot = ad.getWindow().getDecorView();
+            adRoot.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY));
+            adRoot.layout(0, 0, W, H);
+            ShadowLooper.idleMainLooper();
+            adsv.scrollTo(0, 10000);
+            shot(ad, "5d-prayer-adhan");
+        }
+        android.widget.RemoteViews rv = AdhanNotification.view(ad, 1);
+        View nv = rv.apply(ad, null);
+        nv.measure(View.MeasureSpec.makeMeasureSpec(900, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(600, View.MeasureSpec.AT_MOST));
+        nv.layout(0, 0, nv.getMeasuredWidth(), nv.getMeasuredHeight());
+        Bitmap nb = Bitmap.createBitmap(nv.getMeasuredWidth(), nv.getMeasuredHeight(), Bitmap.Config.ARGB_8888);
+        Canvas nc = new Canvas(nb);
+        nc.drawColor(0xFFEFF1F3);
+        nv.draw(nc);
+        FileOutputStream no = new FileOutputStream(new File(OUT + "15-notification.png"));
+        nb.compress(Bitmap.CompressFormat.PNG, 100, no);
+        no.close();
+
         MainActivity big = launch(1.8f);
         call(big, "showPage", new Class<?>[]{int.class}, 1);
         shot(big, "8-page-1-largest");

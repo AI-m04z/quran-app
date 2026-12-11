@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/adhan_card"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:layoutDirection="rtl"
+    android:background="@drawable/bg_notification"
+    android:padding="16dp">
+
+    <TextView
+        android:id="@+id/adhan_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="حان وقت صلاة الظهر"
+        android:textSize="17sp"
+        android:textStyle="bold"
+        android:textColor="#1C1B19"
+        android:gravity="right" />
+
+    <TextView
+        android:id="@+id/adhan_body"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="الأذان شغال · اضغط على إيقاف لو عايز تسكته"
+        android:textSize="13sp"
+        android:textColor="#7A7469"
+        android:paddingTop="4dp"
+        android:gravity="right" />
+
+    <TextView
+        android:id="@+id/adhan_stop"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="إيقاف الأذان"
+        android:textSize="13sp"
+        android:textStyle="bold"
+        android:textColor="#0E6B4F"
+        android:paddingLeft="14dp"
+        android:paddingRight="14dp"
+        android:paddingTop="7dp"
+        android:paddingBottom="7dp"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/bg_notification_button" />
+</LinearLayout>
