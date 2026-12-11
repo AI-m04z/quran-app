@@ -120,6 +120,23 @@ public class ScreenRenderTest {
         MainActivity img = launch(1.0f);
         call(img, "showPageImage", new Class<?>[]{int.class}, 3);
         shot(img, "10-image-2");
+        call(img, "showPageImage", new Class<?>[]{int.class}, 21);
+        shot(img, "p21");
+        call(img, "showAyahMenu", new Class<?>[]{int.class, int.class, float.class, float.class},
+                2, 140, 540f, 900f);
+        shot(img, "p21-menu");
+        call(img, "dismissAyahMenu", new Class<?>[]{});
+        call(img, "showPageImage", new Class<?>[]{int.class}, 3);
+        shot(img, "p03");
+        call(img, "showAyahMenu", new Class<?>[]{int.class, int.class, float.class, float.class},
+                2, 12, 700f, 1500f);
+        shot(img, "p03-menu");
+        call(img, "showPageImage", new Class<?>[]{int.class}, 22);
+        shot(img, "p22");
+        call(img, "showPageImage", new Class<?>[]{int.class}, 1);
+        shot(img, "p01");
+        call(img, "showPageImage", new Class<?>[]{int.class}, 2);
+        shot(img, "p02");
         call(img, "setImmersive", new Class<?>[]{boolean.class}, true);
         shot(img, "11-image-2-immersive");
 
