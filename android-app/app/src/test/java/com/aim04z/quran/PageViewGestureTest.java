@@ -9,6 +9,8 @@ import android.view.View;
 
 
 import org.junit.Test;
+import org.robolectric.Shadows;
+import org.robolectric.shadows.ShadowLooper;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
@@ -18,6 +20,7 @@ import org.robolectric.annotation.GraphicsMode;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 /** Pinch zoom and vertical scroll on the printed page, driven by real MotionEvent streams. */
 @RunWith(RobolectricTestRunner.class)
@@ -126,5 +129,72 @@ public class PageViewGestureTest {
         }
         v.onTouchEvent(one(MotionEvent.ACTION_UP, t += 10, 500, 1000));
         assertTrue("a drag up should scroll the page down", v.offset()[1] < -10f);
+    }
+
+    private PageView ayahView(boolean[] longPressed, boolean[] tapped) {
+        PageView v = new PageView(RuntimeEnvironment.getApplication());
+        Bitmap bmp = Bitmap.createBitmap(1000, 2200, Bitmap.Config.ARGB_8888);
+        List<float[]> polys = new ArrayList<>();
+        // one ayah covering the whole page, the way the metadata's band rectangles do
+        polys.add(new float[]{0, 0, 1000, 0, 1000, 2200, 0, 2200});
+        v.setPage(bmp, polys, new int[]{1}, new int[]{1},
+                0f, 0f, 1000f, 2200f, 1000f, 2200f, 0f, 0f, 1000f);
+        v.setOnAyahTap((s, a) -> tapped[0] = true);
+        v.setOnAyahLongPress((s, a, x, y) -> longPressed[0] = true);
+        v.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(1800, View.MeasureSpec.EXACTLY));
+        v.layout(0, 0, 1080, 1800);
+        return v;
+    }
+
+    @Test
+    public void pageFollowsTheHandInEveryDirectionAndSettlesOnRelease() {
+        PageView v = view();
+        long t = 0;
+        v.onTouchEvent(one(MotionEvent.ACTION_DOWN, t += 10, 500, 900));
+        for (int i = 1; i <= 6; i++) {
+            v.onTouchEvent(one(MotionEvent.ACTION_MOVE, t += 16, 500 + i * 30, 900 - i * 20));
+        }
+        float[] held = v.offset();
+        assertTrue("dragging right moves the page right at fit width, got " + held[0], held[0] > 5f);
+        assertTrue("dragging up moves the page up, got " + held[1], held[1] < -5f);
+        assertTrue("a moving finger is a drag", v.isDragging());
+
+        v.onTouchEvent(one(MotionEvent.ACTION_UP, t += 10, 680, 780));
+        assertEquals("the page settles back on its edge when the finger lifts", 0f, v.offset()[0], 0.5f);
+    }
+
+    @Test
+    public void aHoldOpensTheAyahMenuAndADragDoesNot() {
+        boolean[] held = {false}, tapped = {false};
+        PageView v = ayahView(held, tapped);
+        long t = 0;
+        v.onTouchEvent(one(MotionEvent.ACTION_DOWN, t += 10, 540, 900));
+        ShadowLooper.idleMainLooper(700, TimeUnit.MILLISECONDS);
+        assertTrue("a still finger for 700ms is a hold", held[0]);
+        v.onTouchEvent(one(MotionEvent.ACTION_UP, t += 10, 540, 900));
+
+        boolean[] held2 = {false}, tapped2 = {false};
+        PageView v2 = ayahView(held2, tapped2);
+        long t2 = 0;
+        v2.onTouchEvent(one(MotionEvent.ACTION_DOWN, t2 += 10, 540, 900));
+        for (int i = 1; i <= 8; i++) {
+            v2.onTouchEvent(one(MotionEvent.ACTION_MOVE, t2 += 16, 540, 900 - i * 25));
+        }
+        ShadowLooper.idleMainLooper(700, TimeUnit.MILLISECONDS);
+        v2.onTouchEvent(one(MotionEvent.ACTION_UP, t2 += 10, 540, 700));
+        assertTrue("a drag must never open the menu", !held2[0]);
+        assertTrue("a drag must never count as a tap", !tapped2[0]);
+    }
+
+    @Test
+    public void aPlainTapOnAnAyahDoesNothing() {
+        boolean[] held = {false}, tapped = {false};
+        PageView v = ayahView(held, tapped);
+        long t = 0;
+        v.onTouchEvent(one(MotionEvent.ACTION_DOWN, t += 10, 540, 900));
+        v.onTouchEvent(one(MotionEvent.ACTION_UP, t += 80, 540, 900));
+        assertTrue("a tap must not start playback", !tapped[0]);
+        assertTrue("a tap must not open the menu", !held[0]);
     }
 }

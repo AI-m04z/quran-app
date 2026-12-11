@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -13,6 +15,9 @@ import android.os.Build;
 import android.os.Bundle;
 import android.text.Layout;
 import android.text.SpannableStringBuilder;
+import android.text.style.ReplacementSpan;
+import android.text.TextDirectionHeuristics;
+import android.text.StaticLayout;
 import android.text.Spanned;
 import android.text.TextUtils;
 import android.text.TextPaint;
@@ -104,44 +109,8 @@ public class MainActivity extends Activity {
         root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         root.setBackgroundColor(BG);
 
-        LinearLayout header = new LinearLayout(this);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(dp(16), dp(14), dp(12), dp(4));
-
-        LinearLayout titles = new LinearLayout(this);
-        titles.setOrientation(LinearLayout.VERTICAL);
-        TextView title = new TextView(this);
-        title.setText("القرآن الكريم");
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 23);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
-        title.setTextColor(INK);
-        titles.addView(title);
-        TextView sub = new TextView(this);
-        sub.setText("مصحف · أذكار · مواقيت");
-        sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        sub.setTextColor(MUTED);
-        titles.addView(sub);
-        header.addView(titles, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        LinearLayout sizeBox = new LinearLayout(this);
-        sizeBox.setOrientation(LinearLayout.HORIZONTAL);
-        sizeBox.setGravity(Gravity.CENTER_VERTICAL);
-        Button minus = sizeButton("أ-");
-        minus.setOnClickListener(v -> changeScale(-0.1f));
-        Button plus = sizeButton("أ+");
-        plus.setOnClickListener(v -> changeScale(0.1f));
-        scaleLabel = new TextView(this);
-        scaleLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        scaleLabel.setTextColor(MUTED);
-        scaleLabel.setPadding(dp(6), 0, dp(6), 0);
-        sizeBox.addView(minus);
-        sizeBox.addView(scaleLabel);
-        sizeBox.addView(plus);
-        header.addView(sizeBox);
-        root.addView(header);
-        headerBar = header;
+        // No header block at all: no app title, no subtitle, no text-size buttons. Pinch zooms
+        // the page, so the top of the app is the tabs and the thin page row.
 
         HorizontalScrollView tabScroll = new HorizontalScrollView(this);
         tabScroll.setHorizontalScrollBarEnabled(false);
@@ -393,8 +362,14 @@ public class MainActivity extends Activity {
         frame.setBackgroundColor(0xFFFFFFFF);
 
         final PageView pv = new PageView(this);
-        frame.addView(pv, new LinearLayout.LayoutParams(
+        final FrameLayout pageHost = new FrameLayout(this);
+        pageHost.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        pageHost.addView(pv, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        frame.addView(pageHost, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        ayahMenuHost = pageHost;
+        ayahMenu = null;
 
         final LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.HORIZONTAL);
@@ -449,16 +424,13 @@ public class MainActivity extends Activity {
         topBarRef = top;
         bottomBarRef = bottom;
 
-        pv.onBackgroundTap = () -> { barsHidden = !barsHidden; showBars(!barsHidden); };
-        pv.setOnAyahLongPress((surah, ayah) -> showAyahPanel(surah, ayah, 0));
-        pv.setOnAyahTap((surah, ayah) -> {
-            if (surah < 1 || surah > data.surahs.size()) return;
-            Data.Surah s = data.surahs.get(surah - 1);
-            for (int k = 0; k < data.flat.size(); k++) {
-                Data.Ayah a = data.flat.get(k);
-                if (a.surah == surah && a.number == ayah) { play(s, a); return; }
-            }
-        });
+        pv.onBackgroundTap = () -> {
+            if (ayahMenu != null) { dismissAyahMenu(); return; }
+            barsHidden = !barsHidden;
+            showBars(!barsHidden);
+        };
+        pv.setOnAyahLongPress((surah, ayah, x, y) -> showAyahMenu(surah, ayah, x, y));
+        pv.setOnAyahTap((surah, ayah) -> dismissAyahMenu());
 
         loadPageImage(pv);
         setContent(frame);
@@ -482,8 +454,278 @@ public class MainActivity extends Activity {
         if (status != null) status.setVisibility(v);
     }
 
+    private Bitmap frameBitmap;
+
+    /** The plate's own frame with its text taken out: same ornament, same white field, same margins. */
+    private Bitmap frame() {
+        if (frameBitmap == null) {
+            try {
+                frameBitmap = BitmapFactory.decodeStream(getAssets().open("pages/frame.webp"));
+            } catch (Exception e) {
+                frameBitmap = null;
+            }
+        }
+        return frameBitmap;
+    }
+
+    // where the frame's white field sits in pages/frame.webp, in pixels
+    private static final float FIELD_L = 96f, FIELD_R = 984f, FIELD_T = 170f, FIELD_B = 1640f;
+
+    /** One word, or one ayah marker, of a composed line. */
+    private static class Tok {
+        final String text;   // null for a marker
+        final int ayah;
+        final float width;
+        Tok(String text, int ayah, float width) { this.text = text; this.ayah = ayah; this.width = width; }
+    }
+
+    private static class Line {
+        final List<Tok> toks = new ArrayList<>();
+        float width = 0f;
+    }
+
+    /**
+     * Pages 1 and 2 are the Complex's two opening plates, which are medallions rather than the
+     * framed page the rest of the mushaf uses. They are composed here instead, in the same frame
+     * as the other 602 pages, from the same text and the same page breaks, at the same glyph size
+     * and line pitch. The 602 plates are untouched. See docs/pages-1-2.md.
+     */
+    private Bitmap composeOpeningPage(int pageNo, List<float[]> outPolys, int[] outSurahs, int[] outAyahs) {
+        Bitmap frame = frame();
+        if (frame == null) return null;
+        Bitmap out = Bitmap.createBitmap(frame.getWidth(), frame.getHeight(), Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(out);
+        c.drawBitmap(frame, 0f, 0f, null);
+
+        // pageStart[0] is ayah 1, so page p runs from pageStart[p-1] up to pageStart[p]-1
+        int from = data.pageStart[pageNo - 1];
+        int to = pageNo < data.pageStart.length ? data.pageStart[pageNo] - 1 : data.ayahTotal;
+        int surahNo = data.flat.get(from - 1).surah;
+
+        Paint ink = new Paint(Paint.ANTI_ALIAS_FLAG);
+        ink.setTypeface(quranFont != null ? quranFont : Typeface.DEFAULT);
+        ink.setColor(INK);
+        ink.setTextSize(42f);
+        ink.setTextAlign(Paint.Align.LEFT);
+        c.drawText("سُورَةُ " + data.surahs.get(surahNo - 1).ar, 74f, 44f, ink);
+        ink.setTextAlign(Paint.Align.RIGHT);
+        c.drawText("الْجُزْءُ الْأَوَّلُ", frame.getWidth() - 74f, 44f, ink);
+
+        float size = 60f, pitch = 96f;
+        float maxW = FIELD_R - FIELD_L;
+
+        TextPaint tp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+        tp.setTypeface(quranFont != null ? quranFont : Typeface.DEFAULT);
+        tp.setColor(INK);
+        tp.setTextSize(size);
+        Paint.FontMetrics fm = tp.getFontMetrics();
+        float extra = pitch - (fm.descent - fm.ascent);
+
+        // One shaped paragraph for the whole page: the same engine the text screen uses, so the
+        // marks and the letter joins come out as the font intends. Each ayah's marker is a span.
+        SpannableStringBuilder sb = new SpannableStringBuilder();
+        int[] aStart = new int[to - from + 1];
+        int[] aEnd = new int[to - from + 1];
+        for (int g = from; g <= to; g++) {
+            Data.Ayah a = data.flat.get(g - 1);
+            if (sb.length() > 0) sb.append(' ');
+            aStart[g - from] = sb.length();
+            sb.append(a.text);
+            aEnd[g - from] = sb.length();
+            sb.append('\u00A0');
+            int ms = sb.length();
+            sb.append('\u2007');
+            sb.setSpan(new MarkerSpan(arabicNumber(a.number), size),
+                    ms, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+
+        StaticLayout layout = StaticLayout.Builder
+                .obtain(sb, 0, sb.length(), tp, (int) maxW)
+                .setAlignment(Layout.Alignment.ALIGN_CENTER)
+                .setTextDirection(TextDirectionHeuristics.RTL)
+                .setIncludePad(false)
+                .setLineSpacing(extra, 1f)
+                .build();
+
+        float top = FIELD_T + Math.max(0f, (FIELD_B - FIELD_T - layout.getHeight()) / 2f);
+        c.save();
+        c.translate(FIELD_L, top);
+        layout.draw(c);
+        c.restore();
+
+        // the ayah hit area: every line the ayah covers, edge to edge. Nothing is drawn for it.
+        float[] bandTop = new float[to - from + 2];
+        float[] bandBottom = new float[to - from + 2];
+        java.util.Arrays.fill(bandTop, Float.MAX_VALUE);
+        java.util.Arrays.fill(bandBottom, -Float.MAX_VALUE);
+        for (int i = 0; i < layout.getLineCount(); i++) {
+            int ls = layout.getLineStart(i), le = layout.getLineEnd(i);
+            float lt = top + layout.getLineTop(i), lb = top + layout.getLineBottom(i);
+            for (int idx = 0; idx < aStart.length; idx++) {
+                if (le > aStart[idx] && ls < aEnd[idx] + 1) {
+                    bandTop[idx] = Math.min(bandTop[idx], lt);
+                    bandBottom[idx] = Math.max(bandBottom[idx], lb);
+                }
+            }
+        }
+
+        ink.setTextAlign(Paint.Align.CENTER);
+        ink.setColor(GOLD);
+        ink.setTextSize(44f);
+        c.drawText(arabicNumber(pageNo), frame.getWidth() / 2f, 1776f, ink);
+
+        for (int g = from; g <= to; g++) {
+            int idx = g - from;
+            if (bandTop[idx] == Float.MAX_VALUE) continue;
+            if (outPolys.size() >= outSurahs.length) break;
+            Data.Ayah a = data.flat.get(g - 1);
+            outPolys.add(new float[]{FIELD_L - 12f, bandTop[idx], FIELD_R + 12f, bandTop[idx],
+                    FIELD_R + 12f, bandBottom[idx], FIELD_L - 12f, bandBottom[idx]});
+            outSurahs[outPolys.size() - 1] = a.surah;
+            outAyahs[outPolys.size() - 1] = a.number;
+        }
+        return out;
+    }
+
+    /** The round ayah marker, drawn inline in the composed paragraph. */
+    private static class MarkerSpan extends ReplacementSpan {
+        private final String number;
+        private final float size;
+
+        MarkerSpan(String number, float size) { this.number = number; this.size = size; }
+
+        @Override
+        public int getSize(Paint paint, CharSequence text, int start, int end, Paint.FontMetricsInt fm) {
+            return Math.round(size * 1.5f);
+        }
+
+        @Override
+        public void draw(Canvas canvas, CharSequence text, int start, int end, float x, int top, int y,
+                         int bottom, Paint paint) {
+            float w = size * 1.5f;
+            float cx = x + w / 2f;
+            float cy = y - size * 0.33f;
+            float r = size * 0.44f;
+            Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
+            ring.setStyle(Paint.Style.STROKE);
+            ring.setStrokeWidth(2f);
+            ring.setColor(0xFF6E9B7A);
+            canvas.drawCircle(cx, cy, r, ring);
+            Paint digit = new Paint(Paint.ANTI_ALIAS_FLAG);
+            digit.setTypeface(Typeface.DEFAULT_BOLD);
+            digit.setTextAlign(Paint.Align.CENTER);
+            digit.setTextSize(r * 1.1f);
+            digit.setColor(0xFF3F6B52);
+            Paint.FontMetrics dm = digit.getFontMetrics();
+            canvas.drawText(number, cx, cy - (dm.ascent + dm.descent) / 2f, digit);
+        }
+    }
+
+    private FrameLayout ayahMenuHost;
+    private View ayahMenu;
+
+    public void dismissAyahMenu() {
+        if (ayahMenu != null && ayahMenuHost != null) ayahMenuHost.removeView(ayahMenu);
+        ayahMenu = null;
+    }
+
+    /**
+     * Press and hold on an ayah: listen, or read the tafsir. The card sits where the finger was,
+     * so the reader can see which ayah it belongs to. A plain tap does nothing.
+     */
+    public void showAyahMenu(final int surah, final int ayah, float x, float y) {
+        if (surah < 1 || surah > data.surahs.size()) return;
+        if (ayahMenuHost == null) return;
+        dismissAyahMenu();
+
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xFFFFFFFF);
+        bg.setCornerRadius(dp(14));
+        bg.setStroke(2, 0x33000000);
+        card.setBackground(bg);
+        card.setElevation(dp(8));
+
+        TextView listen = menuItem("اسمع التلاوة");
+        listen.setOnClickListener(v -> {
+            dismissAyahMenu();
+            Data.Surah s = data.surahs.get(surah - 1);
+            for (int k = 0; k < data.flat.size(); k++) {
+                Data.Ayah a = data.flat.get(k);
+                if (a.surah == surah && a.number == ayah) { play(s, a); return; }
+            }
+        });
+        card.addView(listen);
+
+        View rule = new View(this);
+        rule.setBackgroundColor(0x14000000);
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(1)));
+        rlp.leftMargin = dp(14);
+        rlp.rightMargin = dp(14);
+        card.addView(rule, rlp);
+
+        TextView tafsir = menuItem("التفسير");
+        tafsir.setOnClickListener(v -> {
+            dismissAyahMenu();
+            showAyahPanel(surah, ayah, 0);
+        });
+        card.addView(tafsir);
+
+        int hostW = ayahMenuHost.getWidth(), hostH = ayahMenuHost.getHeight();
+        int cw = Math.max(dp(120), Math.min(dp(168), hostW - dp(16)));
+        card.measure(View.MeasureSpec.makeMeasureSpec(cw, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        int ch = card.getMeasuredHeight();
+
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                cw, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.gravity = Gravity.TOP | Gravity.LEFT;
+        if (hostW > 0 && hostH > 0) {
+            int left = Math.round(x - cw / 2f);
+            int top = Math.round(y - ch - dp(12));
+            if (top < dp(8)) top = Math.round(y + dp(12));
+            left = Math.max(dp(8), Math.min(left, hostW - cw - dp(8)));
+            top = Math.max(dp(8), Math.min(top, hostH - ch - dp(8)));
+            lp.leftMargin = left;
+            lp.topMargin = top;
+        } else {
+            lp.gravity = Gravity.CENTER;
+        }
+        ayahMenuHost.addView(card, lp);
+        ayahMenu = card;
+    }
+
+    private TextView menuItem(String label) {
+        TextView t = new TextView(this);
+        t.setText(label);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(14));
+        t.setTextColor(INK);
+        t.setGravity(Gravity.CENTER_VERTICAL);
+        t.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        t.setPadding(dp(18), dp(13), dp(18), dp(13));
+        t.setBackgroundResource(0);
+        return t;
+    }
+
     private void loadPageImage(PageView pv) {
         try {
+            if (page <= 2) {
+                List<float[]> polys = new ArrayList<>();
+                int n = data.pageStart.length;
+                int count = (page < n ? data.pageStart[page] : data.ayahTotal + 1) - data.pageStart[page - 1];
+                int[] surahs = new int[count];
+                int[] ayahs = new int[count];
+                Bitmap composed = composeOpeningPage(page, polys, surahs, ayahs);
+                if (composed != null) {
+                    pv.setPage(composed, polys, surahs, ayahs, 0f, 0f,
+                            composed.getWidth(), composed.getHeight(),
+                            composed.getWidth(), composed.getHeight(), 0f, 0f, composed.getWidth());
+                    if (status != null) status.setText("");
+                    return;
+                }
+            }
             String name = page < 10 ? "00" + page : (page < 100 ? "0" + page : "" + page);
             Bitmap bmp = BitmapFactory.decodeStream(getAssets().open("pages/" + name + ".webp"));
             String js = readAsset("pages/" + name + ".json");
