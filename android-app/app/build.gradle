@@ -22,7 +22,13 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
     lint { abortOnError false; checkReleaseBuilds false }
-    testOptions { unitTests { includeAndroidResources = true } }
+    testOptions {
+        unitTests.all {
+            maxHeapSize = "1100m"
+            forkEvery = 1
+        }
+        unitTests { includeAndroidResources = true }
+    }
 }
 
 dependencies {
