@@ -1,8 +1,8 @@
-# Quran app for Android: verified data layer
+# Quran app for Android
 
-The content layer for an Android Quran app: the mushaf text, per-ayah recitation references, the adhkar collection, prayer-time settings and the Hijri calendar for reminders.
+A working Android app with the full mushaf, per-ayah recitation, the adhkar with their references, prayer times and the Hijri calendar. It ships with the verified data it reads, and it refuses to open if that data does not match the counts and hashes recorded in the repository.
 
-The Android app itself is not in this repository yet. What is here is the part everything else depends on, checked and reproducible.
+The app is in `android-app/`. The data it reads, and the scripts that build and check it, are in `data/` and `scripts/`.
 
 One rule governs the whole repository: **no religious text is typed by hand or generated.** Every Arabic string in `data/` was copied from a named publisher, and `scripts/verify_data.py` re-checks the numbers on demand.
 
@@ -21,6 +21,34 @@ One rule governs the whole repository: **no religious text is typed by hand or g
 | `data/quran/verification.json` | The contract the app must assert at startup: counts and the text hash, or it refuses to show the mushaf |
 | `data/calendar/hijri-calendar.json` | Generated: 48 Hijri months and 264 dated occurrences, every one labelled *expected* |
 | `data/prayer/config.json` | The Egyptian calculation method, and why it is computed on the device |
+| `android-app/` | The Android app: four screens, a font-size control, no third-party libraries |
+
+## The Android app
+
+Four screens, all reading the verified files bundled in `android-app/app/src/main/assets/`:
+
+- **المصحف** - all 114 surahs. Tap a surah, then tap any ayah to hear it recited (streamed from everyayah.com, one file per ayah).
+- **الأذكار** - the 232 ready adhkar, grouped by chapter, each with its Hisn al-Muslim reference and its repeat count.
+- **الصلاة** - today's prayer times for Cairo, the next one highlighted with a countdown, and the method it was calculated with.
+- **المناسبات** - the upcoming Islamic dates, each marked *expected* or *confirmed*.
+
+**Text size.** A- and A+ in the header change the text size from 85% to 180%, applied to the Quran text and the adhkar, and remembered between launches. The app also honours the phone's own font-size setting, so the two multiply: a user who has already enlarged text system-wide gets that on top. The layout scrolls rather than clipping at the largest size.
+
+### Build the APK
+
+The build needs JDK 17, Android SDK platform 35, build-tools 35.0.0 and Gradle 8.9. No third-party libraries are used, so the build needs no network once the Android Gradle Plugin is cached.
+
+```
+cd android-app
+echo "sdk.dir=/path/to/android-sdk" > local.properties
+gradle assembleRelease     # or assembleDebug
+```
+
+The APK lands in `android-app/app/build/outputs/apk/release/app-release.apk`.
+
+### Install it
+
+Download the APK from the releases page on a phone, open it, and allow installing from that source when Android asks. It is signed with the standard Android debug key, so Android will warn that the app is from an unknown developer; that is expected for an app that is not on Play.
 
 ## Build and check
 
@@ -51,7 +79,9 @@ What was checked, and the exact numbers, is in [docs/VERIFICATION.md](docs/VERIF
 - **Audio files.** everyayah.com publishes no licence, so the recordings are streamed and credited, never bundled.
 - **Translations and tafsir.** They are separately copyrighted and none was needed for this layer.
 - **Hadith citations for the adhkar.** No licence-clean dataset publishes them. 16 entries that are only a hadith narration are marked `blocked-missing-citation` rather than shipped without a reference.
-- **The Android UI.** See [docs/ANDROID-BUILD.md](docs/ANDROID-BUILD.md) for what the build needs and what has already been proven to work.
+- **Voice-based recitation teaching.** Listening to a reciter and correcting them needs speech recognition and per-word alignment; it is not in this build.
+- **Adhan notifications and reminder scheduling.** The times are shown in the app; there is no background notification yet.
+- **A release signing key.** The APK is signed with the debug key so it can be installed directly.
 
 ## Dates are not the religious date
 
