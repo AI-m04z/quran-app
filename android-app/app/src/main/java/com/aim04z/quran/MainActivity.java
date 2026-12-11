@@ -2,15 +2,26 @@ package com.aim04z.quran;
 
 import android.app.Activity;
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.media.AudioAttributes;
 import android.media.MediaPlayer;
+import android.os.Build;
 import android.os.Bundle;
+import android.text.Layout;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
 import android.text.TextUtils;
+import android.text.TextPaint;
+import android.text.method.LinkMovementMethod;
+import android.text.style.ClickableSpan;
+import android.text.style.ForegroundColorSpan;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
@@ -22,6 +33,11 @@ import android.widget.ListView;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.LinkedHashMap;
@@ -36,13 +52,18 @@ public class MainActivity extends Activity {
     private static final double TZ = 2.0;
     private static final String TZ_ID = "Africa/Cairo";
 
-    private static final int BG = 0xFFF7F4EC;
+    private static final int BG = 0xFFFFFFFF;
+    private static final int LINE = 0xFFE9E4D8;
     private static final int CARD = 0xFFFFFFFF;
     private static final int INK = 0xFF1C1B19;
     private static final int MUTED = 0xFF7A7469;
     private static final int ACCENT = 0xFF0E6B4F;
     private static final int GOLD = 0xFF9C7B33;
     private static final int STROKE = 0xFFE6DFD0;
+
+    private static final String PAGE_NOTE =
+            "الصفحات ٦٠٤ زي مصحف المدينة (تقسيم الصفحات من بيانات تنزيل)، "
+            + "لكن مواضع الأسطر جوه الصفحة مش بالضرورة زي المطبوع.";
 
     private static final float MIN_SCALE = 0.85f;
     private static final float MAX_SCALE = 1.8f;
@@ -53,7 +74,16 @@ public class MainActivity extends Activity {
     private TextView scaleLabel;
     private final Button[] tabs = new Button[4];
     private MediaPlayer player;
+    /** KFGQPC HAFS Uthmanic Script, bundled unmodified under its own licence. */
+    private Typeface quranFont;
     private int tab = 0;
+    private int page = 1;
+    /** true = printed page images, false = the flowing text page. */
+    private boolean imageMode = true;
+    private boolean barsHidden = false;
+    private View headerBar, tabBar;
+    private TafsirStore tafsir;
+    private static final int PANEL_ID = 0x7f0f0001;
     private float scale = 1f;
     private SharedPreferences prefs;
 
@@ -61,7 +91,13 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         prefs = getSharedPreferences("quran", MODE_PRIVATE);
+        tafsir = new TafsirStore(this);
         scale = prefs.getFloat("scale", 1f);
+        try {
+            quranFont = Typeface.createFromAsset(getAssets(), "fonts/uthmanic_hafs.ttf");
+        } catch (Exception e) {
+            quranFont = null;
+        }
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -83,7 +119,7 @@ public class MainActivity extends Activity {
         title.setTextColor(INK);
         titles.addView(title);
         TextView sub = new TextView(this);
-        sub.setText("مصحف كامل · تلاوة · أذكار · مواقيت");
+        sub.setText("مصحف · أذكار · مواقيت");
         sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         sub.setTextColor(MUTED);
         titles.addView(sub);
@@ -105,10 +141,19 @@ public class MainActivity extends Activity {
         sizeBox.addView(plus);
         header.addView(sizeBox);
         root.addView(header);
+        headerBar = header;
 
         HorizontalScrollView tabScroll = new HorizontalScrollView(this);
         tabScroll.setHorizontalScrollBarEnabled(false);
-        tabScroll.setBackgroundColor(0xFFEFEAE0);
+        tabScroll.setBackground(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{
+                new android.graphics.drawable.ColorDrawable(0xFFFFFFFF),
+                new android.graphics.drawable.ColorDrawable(LINE)}) {
+            @Override public void setBounds(int l, int t, int r, int b) {
+                super.setBounds(l, t, r, b);
+                getDrawable(1).setBounds(l, b - Math.max(1, (int) (getResources().getDisplayMetrics().density)), r, b);
+            }
+        });
+        tabBar = tabScroll;
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
@@ -147,7 +192,7 @@ public class MainActivity extends Activity {
         loading.setText("بيفتح البيانات…");
         loading.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         loading.setPadding(dp(16), dp(24), dp(16), dp(16));
-        content.addView(loading);
+        setContent(loading);
 
         new Thread(new Runnable() {
             public void run() {
@@ -162,8 +207,9 @@ public class MainActivity extends Activity {
                                 showFatal(problem);
                             } else {
                                 showTab(0);
-                                status.setText(d.surahs.size() + " سورة · " + d.ayahTotal
-                                        + " آية · أذكار " + d.adhkar.size() + " من " + d.adhkarTotal);
+                                status.setText(arabicNumber(d.surahs.size()) + " سورة · "
+                                        + arabicNumber(d.ayahTotal) + " آية · "
+                                        + arabicNumber(d.adhkar.size()) + " ذكر من " + arabicNumber(d.adhkarTotal));
                             }
                         }
                     });
@@ -174,6 +220,16 @@ public class MainActivity extends Activity {
                 }
             }
         }).start();
+    }
+
+    private void setContent(View v) {
+        // any navigation closes the tafsir panel
+        View panel = findViewById(PANEL_ID);
+        if (panel != null && panel.getParent() instanceof ViewGroup) {
+            ((ViewGroup) panel.getParent()).removeView(panel);
+        }
+        content.removeAllViews();
+        content.addView(v);
     }
 
     private void updateScaleLabel() {
@@ -200,6 +256,12 @@ public class MainActivity extends Activity {
         }
         if (total != 6236) return "إجمالي الآيات " + total + " مش 6236";
         if (d.adhkar.isEmpty()) return "مفيش أذكار مقروءة";
+        if (d.pageStart.length != 604) return "عدد الصفحات " + d.pageStart.length + " مش 604";
+        if (d.pageStart[0] != 1) return "الصفحة الأولى مش من أول آية";
+        if (d.pageStart[d.pageStart.length - 1] != d.surahs.get(111).firstGlobal)
+            return "الصفحة الأخيرة مش من أول سورة الإخلاص";
+        for (int i = 1; i < d.pageStart.length; i++)
+            if (d.pageStart[i] <= d.pageStart[i - 1]) return "ترقيم الصفحات مش متزايد عند " + i;
         return null;
     }
 
@@ -210,7 +272,7 @@ public class MainActivity extends Activity {
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         tv.setTextColor(0xFFB00020);
         tv.setPadding(dp(16), dp(24), dp(16), dp(16));
-        content.addView(tv);
+        setContent(tv);
     }
 
     private void showTab(int i) {
@@ -230,81 +292,576 @@ public class MainActivity extends Activity {
     // ---------- mushaf ----------
 
     private void buildRead() {
-        List<String[]> rows = new ArrayList<>();
-        for (Data.Surah s : data.surahs) {
-            rows.add(new String[]{s.ar, s.tr + " · " + s.ayahCount + " آية · "
-                    + ("Meccan".equals(s.revelation) ? "مكية" : "مدنية"), String.valueOf(s.number)});
-        }
-        ListView lv = listOf(new CardAdapter(rows, true));
-        lv.setOnItemClickListener((p, v, pos, id) -> showSurah(pos));
-        content.addView(lv);
+        showPage(prefs.getInt("page", 1));
     }
 
-    private void showSurah(int idx) {
-        final Data.Surah s = data.surahs.get(idx);
+    /** The surah index: it only jumps into the page view, it is not the reading surface. */
+    private void buildIndex() {
+        List<String[]> rows = new ArrayList<>();
+        for (Data.Surah s : data.surahs) {
+            rows.add(new String[]{s.ar, s.tr + " · " + arabicNumber(s.ayahCount) + " آية · "
+                    + ("Meccan".equals(s.revelation) ? "مكية" : "مدنية")
+                    + " · صفحة " + arabicNumber(data.pageOfSurah(s.number)), arabicNumber(s.number)});
+        }
+        ListView lv = listOf(new CardAdapter(rows, true));
+        lv.setOnItemClickListener((p, v, pos, id) -> showPage(data.pageOfSurah(pos + 1)));
+        LinearLayout wrap = new LinearLayout(this);
+        wrap.setOrientation(LinearLayout.VERTICAL);
+        wrap.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        Button about = navButton("عن التطبيق والمصادر");
+        about.setOnClickListener(v -> buildAbout());
+        wrap.addView(about);
+        wrap.addView(lv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        setContent(wrap);
+    }
+
+    /** Every source the app ships, with its licence, in one place. */
+    public void buildAbout() {
         ScrollView sv = new ScrollView(this);
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.setPadding(dp(12), dp(10), dp(12), dp(28));
+        col.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        col.setPadding(dp(16), dp(12), dp(16), dp(28));
+        col.setBackgroundColor(BG);
 
-        Button back = sizeButton("رجوع للسور");
-        back.setOnClickListener(v -> { stopAudio(); buildRead(); });
+        Button back = sizeButton("رجوع");
+        back.setOnClickListener(v -> { if (imageMode) showPageImage(page); else buildIndex(); });
         col.addView(back);
 
-        LinearLayout head = new LinearLayout(this);
-        head.setOrientation(LinearLayout.VERTICAL);
-        head.setGravity(Gravity.CENTER);
-        head.setPadding(dp(16), dp(16), dp(16), dp(16));
-        head.setBackground(rounded(CARD, STROKE, 18));
-        TextView name = new TextView(this);
-        name.setText("سورة " + s.ar);
-        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(24));
-        name.setTypeface(Typeface.DEFAULT_BOLD);
-        name.setTextColor(ACCENT);
-        name.setGravity(Gravity.CENTER);
-        head.addView(name);
-        TextView meta = new TextView(this);
-        meta.setText(s.tr + " · " + s.ayahCount + " آية · "
-                + ("Meccan".equals(s.revelation) ? "مكية" : "مدنية"));
-        meta.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(12));
-        meta.setTextColor(MUTED);
-        meta.setGravity(Gravity.CENTER);
-        meta.setPadding(0, dp(4), 0, 0);
-        head.addView(meta);
-        LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        hlp.bottomMargin = dp(10);
-        col.addView(head, hlp);
+        TextView h = new TextView(this);
+        h.setText("المصادر والتراخيص");
+        h.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
+        h.setTypeface(Typeface.DEFAULT_BOLD);
+        h.setTextColor(INK);
+        h.setPadding(0, dp(10), 0, dp(6));
+        col.addView(h);
 
+        String[][] items = {
+            {"صفحات المصحف", "نسخة رقمية كاملة من مصحف المدينة النبوية، إصدار ١٤٤١هـ، برواية حفص عن عاصم، من مجمع الملك فهد لطباعة المصحف الشريف. المستخدمة كما هي، بلا تعديل. والمجمع يتيحها للاستخدام المجاني في البرامج والمواقع والنشر الرقمي، داخل المملكة وخارجها، والحق الوحيد المحفوظ يتعلق بالطباعة الورقية والاستيراد لغرض البيع التجاري داخل المملكة."},
+            {"الخط", "خط مجمع الملك فهد لطباعة المصحف الشريف (KFGQPC HAFS Uthmanic Script) © ٢٠١٠، مضاف بلا تعديل بموجب رخصته: الاستخدام والنسخ والتوزيع مجانًا، وممنوع بيعه أو تعديله. نص الرخصة كامل في ملف KFGQPC-UthmanicHafs-LICENSE.txt داخل التطبيق."},
+            {"النص القرآني", "نص تنزيل (Tanzil.net) للرسم العثماني، برخصة CC BY 3.0، مع فواصل الصفحات الـ٦٠٤ من ملف بيانات تنزيل نفسه."},
+            {"التفسير ومعاني الكلمات", "قاعدة بيانات مركز تفسير للدراسات القرآنية، برخصة CC BY 4.0. يجب ذكر المصدر: Tafsir Center for Quranic Studies، مع رابط الرخصة. البيانات المستخدمة هنا: التفسير الميسّر ومعاني الكلمات."},
+            {"التلاوة", "تلاوات من everyayah.com. الملفات الصوتية تُبث من مصدرها ولا تُضمَّن في التطبيق."},
+            {"الأذكار", "من OpenDua (CC BY 4.0)."},
+        };
+        for (String[] it : items) {
+            TextView t = new TextView(this);
+            t.setText(it[0]);
+            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            t.setTypeface(Typeface.DEFAULT_BOLD);
+            t.setTextColor(GOLD);
+            t.setPadding(0, dp(10), 0, dp(2));
+            col.addView(t);
+            TextView b = new TextView(this);
+            b.setText(it[1]);
+            b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            b.setTextColor(INK);
+            b.setLineSpacing(dp(4), 1.25f);
+            col.addView(b);
+            if (it[0].startsWith("التفسير")) {
+                TextView link = new TextView(this);
+                link.setText("tafsir.net · creativecommons.org/licenses/by/4.0");
+                link.setTextDirection(View.TEXT_DIRECTION_LTR);
+                link.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+                link.setTextColor(0xFF1F6F52);
+                link.setAutoLinkMask(android.text.util.Linkify.WEB_URLS);
+                link.setPadding(0, dp(4), 0, 0);
+                col.addView(link);
+            }
+        }
+        sv.addView(col);
+        setContent(sv);
+    }
+
+    private void showPage(int p) {
+        if (imageMode) showPageImage(p); else showTextPage(p);
+    }
+
+    /** The printed page of the Madinah Mushaf: the Complex's own artwork, nothing redrawn. */
+    private void showPageImage(int p) {
+        if (data == null) return;
+        final int total = data.pageStart.length;
+        page = Math.max(1, Math.min(total, p));
+        prefs.edit().putInt("page", page).apply();
+        stopAudio();
+
+        // The bars sit above and below the page rather than on top of it, so the plate's own
+        // printed header and footer are never covered. Hiding the bars lets the page fill the screen.
+        LinearLayout frame = new LinearLayout(this);
+        frame.setOrientation(LinearLayout.VERTICAL);
+        frame.setBackgroundColor(0xFFFFFFFF);
+
+        final PageView pv = new PageView(this);
+        frame.addView(pv, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        final LinearLayout top = new LinearLayout(this);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.setBackgroundColor(0xF7FFFFFF);
+        top.setPadding(dp(8), dp(6), dp(8), dp(6));
+        Button text = navButton("نص");
+        text.setOnClickListener(v -> { imageMode = false; barsHidden = false; showBars(true); showPage(page); });
+        top.addView(text);
+        Button index = navButton("الفهرس");
+        index.setOnClickListener(v -> { barsHidden = false; showBars(true); buildIndex(); });
+        top.addView(index);
+        Button info = navButton("؟");
+        info.setOnClickListener(v -> { barsHidden = false; showBars(true); buildAbout(); });
+        top.addView(info);
+        TextView where = new TextView(this);
+        where.setText("صفحة " + arabicNumber(page) + " من " + arabicNumber(total));
+        where.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(11));
+        where.setTextColor(MUTED);
+        where.setGravity(Gravity.CENTER);
+        top.addView(where, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        final LinearLayout bottom = new LinearLayout(this);
+        bottom.setOrientation(LinearLayout.HORIZONTAL);
+        bottom.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        bottom.setGravity(Gravity.CENTER_VERTICAL);
+        bottom.setBackgroundColor(0xF7FFFFFF);
+        bottom.setPadding(dp(8), dp(4), dp(8), dp(4));
+        Button prev = navButton("السابقة");
+        prev.setEnabled(page > 1);
+        prev.setAlpha(page > 1 ? 1f : 0.35f);
+        prev.setOnClickListener(v -> showPageImage(page - 1));
+        bottom.addView(prev);
+        TextView num = new TextView(this);
+        num.setText(arabicNumber(page));
+        num.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(13));
+        num.setTextColor(GOLD);
+        num.setGravity(Gravity.CENTER);
+        bottom.addView(num, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        Button next = navButton("التالية");
+        next.setEnabled(page < total);
+        next.setAlpha(page < total ? 1f : 0.35f);
+        next.setOnClickListener(v -> showPageImage(page + 1));
+        bottom.addView(next);
+
+        frame.addView(top, 0, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        frame.addView(bottom, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        topBarRef = top;
+        bottomBarRef = bottom;
+
+        pv.onBackgroundTap = () -> { barsHidden = !barsHidden; showBars(!barsHidden); };
+        pv.setOnAyahLongPress((surah, ayah) -> showAyahPanel(surah, ayah, 0));
+        pv.setOnAyahTap((surah, ayah) -> {
+            if (surah < 1 || surah > data.surahs.size()) return;
+            Data.Surah s = data.surahs.get(surah - 1);
+            for (int k = 0; k < data.flat.size(); k++) {
+                Data.Ayah a = data.flat.get(k);
+                if (a.surah == surah && a.number == ayah) { play(s, a); return; }
+            }
+        });
+
+        loadPageImage(pv);
+        setContent(frame);
+        showBars(!barsHidden);
+    }
+
+    private View topBarRef, bottomBarRef;
+
+    /** Hide the chrome so the page is the whole screen. */
+    public void setImmersive(boolean hide) {
+        barsHidden = hide;
+        showBars(!hide);
+    }
+
+    private void showBars(boolean visible) {
+        int v = visible ? View.VISIBLE : View.GONE;
+        if (topBarRef != null) topBarRef.setVisibility(v);
+        if (bottomBarRef != null) bottomBarRef.setVisibility(v);
+        if (headerBar != null) headerBar.setVisibility(v);
+        if (tabBar != null) tabBar.setVisibility(v);
+        if (status != null) status.setVisibility(v);
+    }
+
+    private void loadPageImage(PageView pv) {
+        try {
+            String name = page < 10 ? "00" + page : (page < 100 ? "0" + page : "" + page);
+            Bitmap bmp = BitmapFactory.decodeStream(getAssets().open("pages/" + name + ".webp"));
+            String js = readAsset("pages/" + name + ".json");
+            JSONArray arr = new JSONArray(js);
+            List<float[]> polys = new ArrayList<>();
+            int[] surahs = new int[arr.length()];
+            int[] ayahs = new int[arr.length()];
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.getJSONObject(i);
+                surahs[i] = o.getInt("surahNumber");
+                ayahs[i] = o.getInt("ayahNumber");
+                // polygons come in two shapes: "x,y x,y" pairs and SVG path form "M x y L x y";
+                // taking the numbers in order covers both
+                java.util.regex.Matcher mm = java.util.regex.Pattern
+                        .compile("-?\\d+(?:\\.\\d+)?").matcher(o.getString("polygon"));
+                List<Float> nums = new ArrayList<>();
+                while (mm.find()) nums.add(Float.parseFloat(mm.group()));
+                float[] pts = new float[nums.size()];
+                for (int k = 0; k < nums.size(); k++) pts[k] = nums.get(k);
+                polys.add(pts);
+            }
+            float[] vb = viewBox(name);
+            float[] cr = crop(name);
+            pv.setPage(bmp, polys, surahs, ayahs, vb[0], vb[1], vb[2], vb[3],
+                    cr[0], cr[1], cr[2], cr[3], cr[4]);
+            if (status != null) status.setText("");
+        } catch (Exception e) {
+            status.setText("مش قادر أفتح الصفحة · جرّب تاني");
+        }
+    }
+
+    private float[] crop(String name) {
+        try {
+            JSONObject all = new JSONObject(readAsset("pages/crop.json"));
+            JSONArray v = all.optJSONArray(name);
+            if (v != null && v.length() == 6) {
+                return new float[]{(float) v.getDouble(0), (float) v.getDouble(1),
+                        (float) v.getDouble(2), (float) v.getDouble(3), (float) v.getDouble(4)};
+            }
+        } catch (Exception ignored) { }
+        return new float[]{1063f, 1520f, 0f, 0f, 1063f};
+    }
+
+    private float[] viewBox(String name) {
+        try {
+            JSONObject all = new JSONObject(readAsset("pages/viewbox.json"));
+            JSONArray v = all.optJSONArray(name);
+            if (v != null && v.length() == 4) {
+                return new float[]{(float) v.getDouble(0), (float) v.getDouble(1),
+                        (float) v.getDouble(2), (float) v.getDouble(3)};
+            }
+        } catch (Exception ignored) { }
+        return new float[]{0f, 0f, 345f, 550f};
+    }
+
+    private String readAsset(String path) throws Exception {
+        InputStream in = getAssets().open(path);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        int n;
+        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+        in.close();
+        return new String(out.toByteArray(), "UTF-8");
+    }
+
+    private void showTextPage(int p) {
+        if (data == null) return;
+        final int total = data.pageStart.length;
+        page = Math.max(1, Math.min(total, p));
+        prefs.edit().putInt("page", page).apply();
+        stopAudio();
+
+        int from = data.pageStart[page - 1];
+        int to = page < total ? data.pageStart[page] - 1 : data.ayahTotal;
+
+        FrameLayout frame = new FrameLayout(this);
+        frame.setBackground(new PageFrame(dp(2), GOLD, 0xFFFDFBF2));
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(22), dp(16), dp(22), dp(16));
+
+        LinearLayout top = new LinearLayout(this);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        Button index = navButton("الفهرس");
+        index.setOnClickListener(v -> { stopAudio(); buildIndex(); });
+        top.addView(index);
+        Button info = navButton("؟");
+        info.setOnClickListener(v -> status.setText(PAGE_NOTE));
+        top.addView(info);
+        TextView where = new TextView(this);
+        where.setText("الجزء " + arabicNumber(data.juzOf(from)) + " · صفحة "
+                + arabicNumber(page) + " من " + arabicNumber(total));
+        where.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(11));
+        where.setTextColor(MUTED);
+        where.setGravity(Gravity.CENTER);
+        top.addView(where, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        box.addView(top);
+
+        ScrollView sv = new ScrollView(this);
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        // The KFGQPC font paints final letters outside their advance width, so the reading
+        // area keeps an inset proportional to the text size or the last word is clipped.
+        int hpad = Math.max(dp(6), Math.round(dp(19) * scale));
+        col.setPadding(hpad, dp(6), hpad, dp(16));
+
+        int i = from;
+        while (i <= to) {
+            int surahNo = data.flat.get(i - 1).surah;
+            int j = i;
+            while (j <= to && data.flat.get(j - 1).surah == surahNo) j++;
+            if (data.flat.get(i - 1).number == 1) {
+                col.addView(surahBand(data.surahs.get(surahNo - 1)));
+                String bas = data.flat.get(i - 1).basmala;
+                if (surahNo != 9 && bas != null && bas.length() > 0) col.addView(basmalaLine(bas));
+            }
+            col.addView(ayahBlock(surahNo, i, j - 1));
+            i = j;
+        }
+
+        sv.setFillViewport(true);
+        sv.setVerticalFadingEdgeEnabled(true);
+        sv.setFadingEdgeLength(dp(28));
+        sv.addView(col);
+        box.addView(sv, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        LinearLayout bottom = new LinearLayout(this);
+        bottom.setOrientation(LinearLayout.HORIZONTAL);
+        bottom.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        bottom.setGravity(Gravity.CENTER_VERTICAL);
+        bottom.setBackgroundColor(0xFFFFFFFF);
+        bottom.setPadding(0, dp(6), 0, 0);
+        Button prev = navButton("السابقة");
+        prev.setEnabled(page > 1);
+        prev.setAlpha(page > 1 ? 1f : 0.35f);
+        prev.setOnClickListener(v -> showPage(page - 1));
+        Button next = navButton("التالية");
+        next.setEnabled(page < total);
+        next.setAlpha(page < total ? 1f : 0.35f);
+        next.setOnClickListener(v -> showPage(page + 1));
+        TextView num = new TextView(this);
+        num.setText(arabicNumber(page));
+        num.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(13));
+        num.setTextColor(GOLD);
+        num.setGravity(Gravity.CENTER);
+        num.setTypeface(Typeface.DEFAULT_BOLD);
+        num.setPadding(dp(8), dp(2), dp(8), dp(2));
+        GradientDrawable badge = new GradientDrawable();
+        badge.setShape(GradientDrawable.OVAL);
+        badge.setColor(0xFFF7F0DD);
+        badge.setStroke(dp(1), GOLD);
+        num.setBackground(badge);
+        FrameLayout mid = new FrameLayout(this);
+        mid.addView(num, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER));
+        bottom.addView(prev);
+        bottom.addView(mid, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        bottom.addView(next);
+        box.addView(bottom);
+
+        frame.addView(box);
+        setContent(frame);
+    }
+
+    private View surahBand(Data.Surah s) {
+        TextView tv = new TextView(this);
+        tv.setText("سورة " + s.ar);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(17));
+        tv.setTypeface(Typeface.DEFAULT_BOLD);
+        tv.setTextColor(ACCENT);
+        tv.setGravity(Gravity.CENTER);
+        tv.setPadding(dp(12), dp(8), dp(12), dp(8));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xFFF3EBD8);
+        bg.setCornerRadius(dp(10));
+        bg.setStroke(dp(1), GOLD);
+        tv.setBackground(bg);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = dp(8);
+        tv.setLayoutParams(lp);
+        return tv;
+    }
+
+    private View basmalaLine(String basmala) {
+        TextView tv = new TextView(this);
+        tv.setText(basmala);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(19));
+        tv.setTextColor(GOLD);
+        if (quranFont != null) tv.setTypeface(quranFont);
+        tv.setGravity(Gravity.CENTER);
+        tv.setTextDirection(View.TEXT_DIRECTION_RTL);
+        tv.setPadding(0, dp(2), 0, dp(8));
+        return tv;
+    }
+
+    /** One surah's run of ayahs on this page, justified, with a tappable marker per ayah. */
+    private View ayahBlock(final int surahNo, int fromG, int toG) {
+        final Data.Surah s = data.surahs.get(surahNo - 1);
+        SpannableStringBuilder sb = new SpannableStringBuilder();
+        for (int g = fromG; g <= toG; g++) {
+            final Data.Ayah a = data.flat.get(g - 1);
+            int start = sb.length();
+            sb.append(a.text);
+            // Word joiner: the ayah marker stays on the same line as the words it closes.
+            sb.append("\u2060");
+            int markerStart = sb.length();
+            // The ayah marker is the digits alone: the KFGQPC font folds the digit run
+            // into one glyph holding the printed rosette and its number.
+            sb.append(arabicNumber(a.number));
+            int end = sb.length();
+            sb.setSpan(new ClickableSpan() {
+                @Override
+                public void onClick(View w) { play(s, a); }
+                @Override
+                public void updateDrawState(TextPaint ds) {
+                    ds.setColor(INK);
+                    ds.setUnderlineText(false);
+                }
+            }, start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            sb.setSpan(new ForegroundColorSpan(GOLD), markerStart, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            sb.append(" ");
+        }
+        TextView tv = new TextView(this);
+        tv.setText(sb);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(20));
+        tv.setTextColor(INK);
+        if (quranFont != null) tv.setTypeface(quranFont);
+        tv.setLineSpacing(dp(12), 1.45f);
+        tv.setGravity(Gravity.CENTER);
+        tv.setMovementMethod(LinkMovementMethod.getInstance());
+        tv.setHighlightColor(Color.TRANSPARENT);
+        tv.setPadding(dp(6), dp(2), dp(6), dp(12));
+        tv.setTextDirection(View.TEXT_DIRECTION_RTL);
+        final List<int[]> spans = new ArrayList<>();
+        for (int g = fromG; g <= toG; g++) {
+            Data.Ayah a = data.flat.get(g - 1);
+            spans.add(new int[]{a.surah, a.number});
+        }
+        tv.setTag(spans);
+        final float[] touch = new float[2];
+        tv.setOnTouchListener((v, ev) -> {
+            if (ev.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                touch[0] = ev.getX();
+                touch[1] = ev.getY();
+            }
+            return false;
+        });
+        tv.setOnLongClickListener(v -> {
+            TextView t = (TextView) v;
+            if (t.getLayout() == null) return false;
+            int off = t.getOffsetForPosition(touch[0], touch[1]);
+            CharSequence cs = t.getText();
+            String full = cs.toString();
+            // which ayah block does this offset fall in? walk the ayah texts in order
+            int cursor = 0, wordNo = 1;
+            for (int g = fromG; g <= toG; g++) {
+                Data.Ayah a = data.flat.get(g - 1);
+                int start = cursor;
+                int end = start + a.text.length();
+                if (off <= end) {
+                    int inAyah = Math.max(0, Math.min(a.text.length(), off - start));
+                    wordNo = 1;
+                    for (int k = 0; k < inAyah; k++) if (a.text.charAt(k) == ' ') wordNo++;
+                    showAyahPanel(a.surah, a.number, wordNo);
+                    return true;
+                }
+                cursor = end + 1 + 1 + arabicNumber(a.number).length() + 1;
+            }
+            return false;
+        });
+        // Justification is applied only while the lines are wide enough to hold it:
+        // at large text sizes the inter-word gaps push the last word past the frame.
+        if (Build.VERSION.SDK_INT >= 26 && scale <= 1.15f) {
+            tv.setJustificationMode(Layout.JUSTIFICATION_MODE_INTER_WORD);
+        }
+        return tv;
+    }
+
+    /** Tafsir and word meaning over the page, so the reader never loses their place. */
+    public void showAyahPanel(int surah, int ayah, int wordNo) {
+        View old = findViewById(PANEL_ID);
+        if (old != null && old.getParent() instanceof ViewGroup) {
+            ((ViewGroup) old.getParent()).removeView(old);
+        }
+        LinearLayout card = new LinearLayout(this);
+        card.setId(PANEL_ID);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        card.setBackgroundColor(0xFFFFFFFF);
+        card.setPadding(dp(16), dp(10), dp(16), dp(14));
+
+        LinearLayout head = new LinearLayout(this);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        TextView title = new TextView(this);
+        String surahName = (surah >= 1 && surah <= data.surahs.size()) ? data.surahs.get(surah - 1).ar : "";
+        title.setText(surahName + " · آية " + arabicNumber(ayah));
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setTextColor(INK);
+        head.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        Button close = navButton("إغلاق");
+        close.setOnClickListener(v -> {
+            View p = findViewById(PANEL_ID);
+            if (p != null && p.getParent() instanceof ViewGroup) ((ViewGroup) p.getParent()).removeView(p);
+        });
+        head.addView(close);
+        card.addView(head);
+
+        ScrollView sc = new ScrollView(this);
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(dp(16), dp(10), dp(16), dp(18));
-        body.setBackground(rounded(CARD, STROKE, 18));
+        body.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
 
-        if (s.number != 1 && s.number != 9) {
-            TextView bas = new TextView(this);
-            bas.setText(data.surahs.get(0).ayahs.get(0).text);
-            bas.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(19));
-            bas.setTextColor(GOLD);
-            bas.setGravity(Gravity.CENTER);
-            bas.setPadding(0, dp(6), 0, dp(14));
-            body.addView(bas);
+        if (!tafsir.ready()) {
+            TextView t = new TextView(this);
+            t.setText("التفسير ومعاني الكلمات بيتنزّلوا مرة واحدة (حوالي ٥ ميجا) وبيفضلوا على الجهاز.");
+            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            t.setTextColor(MUTED);
+            body.addView(t);
+            final Button dl = navButton("نزّل التفسير");
+            dl.setOnClickListener(v -> {
+                dl.setEnabled(false);
+                dl.setText("بينزل...");
+                tafsir.download((ok, msg) -> runOnUiThread(() -> {
+                    if (ok) { showAyahPanel(surah, ayah, wordNo); }
+                    else { dl.setEnabled(true); dl.setText(msg); }
+                }));
+            });
+            body.addView(dl);
+        } else {
+            if (wordNo > 0) {
+                String m = tafsir.meaning(surah, ayah, wordNo);
+                if (m != null) {
+                    TextView h = new TextView(this);
+                    h.setText("معنى الكلمة");
+                    h.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+                    h.setTextColor(GOLD);
+                    body.addView(h);
+                    TextView t = new TextView(this);
+                    t.setText(m);
+                    t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+                    t.setTextColor(INK);
+                    t.setPadding(0, dp(2), 0, dp(10));
+                    body.addView(t);
+                }
+            }
+            String tx = tafsir.tafsir(surah, ayah);
+            TextView h = new TextView(this);
+            h.setText("التفسير الميسّر");
+            h.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            h.setTextColor(GOLD);
+            body.addView(h);
+            TextView t = new TextView(this);
+            t.setText(tx != null ? tx : "مفيش تفسير للآية دي");
+            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+            t.setTextColor(INK);
+            t.setLineSpacing(dp(4), 1.25f);
+            body.addView(t);
+            TextView credit = new TextView(this);
+            credit.setText(TafsirStore.CREDIT);
+            credit.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
+            credit.setTextColor(MUTED);
+            credit.setPadding(0, dp(8), 0, 0);
+            body.addView(credit);
         }
+        sc.addView(body);
+        card.addView(sc, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(240)));
 
-        for (final Data.Ayah a : s.ayahs) {
-            TextView tv = new TextView(this);
-            tv.setText(a.text + "  ﴿" + arabicNumber(a.number) + "﴾");
-            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(23));
-            tv.setTextColor(INK);
-            tv.setLineSpacing(dp(8), 1.15f);
-            tv.setPadding(0, dp(9), 0, dp(9));
-            tv.setOnClickListener(v -> play(s, a));
-            body.addView(tv);
-        }
-        col.addView(body);
-
-        sv.addView(col);
-        content.addView(sv);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
+        addContentView(card, lp);
     }
 
     private void play(final Data.Surah s, final Data.Ayah a) {
@@ -350,8 +907,9 @@ public class MainActivity extends Activity {
         wrap.setOrientation(LinearLayout.VERTICAL);
 
         TextView note = new TextView(this);
-        note.setText("من " + data.adhkarSource + " · " + data.adhkar.size() + " ذكر جاهز من "
-                + data.adhkarTotal + " · الباقي موقوف لعدم وجود إسناد في المصدر");
+        note.setText("من " + data.adhkarSource + " · " + arabicNumber(data.adhkar.size())
+                + " ذكر جاهز من " + arabicNumber(data.adhkarTotal)
+                + " · الباقي موقوف لعدم وجود إسناد في المصدر · عناوين الأبواب زي ما المصدر نشرها بالإنجليزي");
         note.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         note.setTextColor(MUTED);
         note.setPadding(dp(16), dp(10), dp(16), dp(4));
@@ -360,12 +918,13 @@ public class MainActivity extends Activity {
         List<String[]> rows = new ArrayList<>();
         for (Integer key : keys) {
             List<Data.Dhikr> l = byChapter.get(key);
-            rows.add(new String[]{l.get(0).chapterTitle, l.size() + " ذكر", ""});
+            rows.add(new String[]{"الباب " + arabicNumber(key),
+                    arabicNumber(l.size()) + " ذكر", "", l.get(0).chapterTitle});
         }
         ListView lv = listOf(new CardAdapter(rows, false));
         lv.setOnItemClickListener((p, v, pos, id) -> showChapter(byChapter.get(keys.get(pos))));
         wrap.addView(lv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        content.addView(wrap);
+        setContent(wrap);
     }
 
     private void showChapter(final List<Data.Dhikr> entries) {
@@ -378,14 +937,17 @@ public class MainActivity extends Activity {
         back.setOnClickListener(v -> buildAdhkar());
         col.addView(back);
 
+        int idx = 0;
         for (Data.Dhikr k : entries) {
+            idx++;
             LinearLayout card = new LinearLayout(this);
             card.setOrientation(LinearLayout.VERTICAL);
             card.setPadding(dp(16), dp(14), dp(16), dp(14));
             card.setBackground(rounded(CARD, STROKE, 18));
 
             TextView t = new TextView(this);
-            t.setText(k.title);
+            t.setText("الباب " + arabicNumber(k.chapter) + "، الذكر " + arabicNumber(idx)
+                    + " من " + arabicNumber(entries.size()));
             t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(14));
             t.setTypeface(Typeface.DEFAULT_BOLD);
             t.setTextColor(ACCENT);
@@ -428,7 +990,7 @@ public class MainActivity extends Activity {
             col.addView(card, lp);
         }
         sv.addView(col);
-        content.addView(sv);
+        setContent(sv);
     }
 
     // ---------- prayer ----------
@@ -460,7 +1022,8 @@ public class MainActivity extends Activity {
         h1.setTextColor(INK);
         head.addView(h1);
         TextView h2 = new TextView(this);
-        h2.setText(data.methodName + " · فجر " + data.fajrAngle + "° / عشاء " + data.ishaAngle + "°");
+        h2.setText("طريقة الحساب: " + methodArabic() + " · فجر " + arabicDecimal(data.fajrAngle)
+                + "° · عشاء " + arabicDecimal(data.ishaAngle) + "°");
         h2.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(11));
         h2.setTextColor(MUTED);
         head.addView(h2);
@@ -500,7 +1063,8 @@ public class MainActivity extends Activity {
         TextView countdown = new TextView(this);
         if (next >= 0) {
             int mins = (int) Math.round((t[next] - nowH) * 60);
-            countdown.setText("باقي " + (mins / 60) + " ساعة و" + (mins % 60) + " دقيقة على " + Prayer.NAMES_AR[next]);
+            countdown.setText("باقي " + arabicNumber(mins / 60) + " ساعة و" + arabicNumber(mins % 60)
+                    + " دقيقة على " + Prayer.NAMES_AR[next]);
         } else {
             countdown.setText("خلصت مواقيت النهاردة");
         }
@@ -518,7 +1082,7 @@ public class MainActivity extends Activity {
         col.addView(note);
 
         sv.addView(col);
-        content.addView(sv);
+        setContent(sv);
     }
 
     // ---------- days ----------
@@ -543,7 +1107,7 @@ public class MainActivity extends Activity {
         note.setText("المتوقع محسوب · والمؤكد بس اللي دار الإفتاء أعلنته");
         note.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(11));
         note.setTextColor(MUTED);
-        note.setPadding(dp(6), 0, dp(6), dp(8));
+        note.setPadding(dp(6), dp(6), dp(6), dp(8));
         col.addView(note);
 
         int shown = 0;
@@ -580,7 +1144,7 @@ public class MainActivity extends Activity {
             col.addView(tv);
         }
         sv.addView(col);
-        content.addView(sv);
+        setContent(sv);
     }
 
     // ---------- building blocks ----------
@@ -639,10 +1203,35 @@ public class MainActivity extends Activity {
             s.setTextColor(MUTED);
             s.setPadding(0, dp(2), 0, 0);
             text.addView(s);
+            if (r.length > 3 && !r[3].isEmpty()) {
+                TextView e = new TextView(MainActivity.this);
+                e.setText(r[3]);
+                e.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(11));
+                e.setTextColor(MUTED);
+                e.setTextDirection(View.TEXT_DIRECTION_LTR);
+                e.setGravity(Gravity.LEFT);
+                e.setPadding(0, dp(3), 0, 0);
+                text.addView(e);
+            }
             card.addView(text, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
             return card;
         }
+    }
+
+    private Button navButton(String label) {
+        Button b = new Button(this);
+        b.setText(label);
+        b.setAllCaps(false);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(11));
+        b.setTextColor(ACCENT);
+        b.setPadding(dp(10), dp(2), dp(10), dp(2));
+        b.setMinHeight(0);
+        b.setMinimumHeight(0);
+        b.setMinWidth(0);
+        b.setMinimumWidth(0);
+        b.setBackground(rounded(0xFFF3EDE0, STROKE, 12));
+        return b;
     }
 
     private Button sizeButton(String label) {
@@ -673,11 +1262,25 @@ public class MainActivity extends Activity {
         return base * scale;
     }
 
+    private String methodArabic() {
+        if (data.methodName.toLowerCase(java.util.Locale.US).contains("egyptian"))
+            return "الهيئة المصرية العامة للمساحة";
+        return data.methodName;
+    }
+
     private static String arabicNumber(int n) {
+        return arabicNumberStr(String.valueOf(n));
+    }
+
+    private static String arabicDecimal(double v) {
+        return arabicNumberStr(String.format(java.util.Locale.US, "%.1f", v));
+    }
+
+    private static String arabicNumberStr(String s) {
         String digits = "0123456789";
         String arabic = "٠١٢٣٤٥٦٧٨٩";
         StringBuilder sb = new StringBuilder();
-        for (char c : String.valueOf(n).toCharArray()) {
+        for (char c : s.toCharArray()) {
             int i = digits.indexOf(c);
             sb.append(i >= 0 ? arabic.charAt(i) : c);
         }
