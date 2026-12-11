@@ -22,7 +22,7 @@
         android:id="@+id/adhan_body"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="الأذان شغال · اضغط على إيقاف لو عايز تسكته"
+        android:text="الأذان شغال، اضغط على إيقاف لو عايز تسكته"
         android:textSize="13sp"
         android:textColor="#7A7469"
         android:paddingTop="4dp"
