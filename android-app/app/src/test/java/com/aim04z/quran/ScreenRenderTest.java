@@ -75,6 +75,18 @@ public class ScreenRenderTest {
         System.out.println("WROTE " + f.getAbsolutePath() + " bytes=" + f.length());
     }
 
+    private android.widget.ScrollView findScroll(View v) {
+        if (v instanceof android.widget.ScrollView) return (android.widget.ScrollView) v;
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                android.widget.ScrollView r = findScroll(g.getChildAt(i));
+                if (r != null) return r;
+            }
+        }
+        return null;
+    }
+
     private List<Data.Dhikr> firstChapter(MainActivity a) throws Exception {
         Map<Integer, List<Data.Dhikr>> byChapter = new LinkedHashMap<>();
         for (Data.Dhikr k : data(a).adhkar) {
@@ -147,6 +159,20 @@ public class ScreenRenderTest {
         shot(img, "p02");
         call(img, "setImmersive", new Class<?>[]{boolean.class}, true);
         shot(img, "11-image-2-immersive");
+
+        Context app2 = RuntimeEnvironment.getApplication();
+        app2.getSharedPreferences("quran", Context.MODE_PRIVATE).edit()
+                .putString("placeName", "الإسكندرية")
+                .putFloat("placeLat", 31.2001f).putFloat("placeLon", 29.9187f)
+                .putInt("methodId", 5).commit();
+        MainActivity alex = launch(1.0f);
+        call(alex, "showTab", new Class<?>[]{int.class}, 2);
+        shot(alex, "5b-prayer-alex");
+        android.widget.ScrollView sv = findScroll(alex.getWindow().getDecorView());
+        if (sv != null) {
+            sv.scrollTo(0, 10000);
+            shot(alex, "5c-prayer-alex-compass");
+        }
 
         MainActivity big = launch(1.8f);
         call(big, "showPage", new Class<?>[]{int.class}, 1);
