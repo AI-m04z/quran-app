@@ -342,7 +342,8 @@ public class MainActivity extends Activity {
             {"النص القرآني", "نص تنزيل (Tanzil.net) للرسم العثماني، برخصة CC BY 3.0، مع فواصل الصفحات الـ٦٠٤ من ملف بيانات تنزيل نفسه."},
             {"التفسير ومعاني الكلمات", "قاعدة بيانات مركز تفسير للدراسات القرآنية، برخصة CC BY 4.0. يجب ذكر المصدر: Tafsir Center for Quranic Studies، مع رابط الرخصة. البيانات المستخدمة هنا: التفسير الميسّر ومعاني الكلمات."},
             {"التلاوة", "تلاوات من everyayah.com. الملفات الصوتية تُبث من مصدرها ولا تُضمَّن في التطبيق."},
-            {"الأذكار", "من OpenDua (CC BY 4.0)."},
+            {"الأذكار", "من OpenDua v0.0.5 (Hisn al-Muslim edition)، برخصة CC BY 4.0 للبيانات والتلاوة. المطلوب ذكره: Data: OpenDua (opendua.org). Recitation: Muhammad Jumah for OpenDua. ولا تدّعي OpenDua حقوقًا في النص الديني نفسه. التحميل: https://opendua.org/downloads"},
+            {"ترقيم الأذكار ودرجاتها", "كل ذكر محفوظ في بيانات التطبيق برقمه في حصن المسلم (hisn_number) كما نشره المصدر، والرقم اللي على الكارت هو ترتيبه داخل الباب مش رقم الكتاب. أما الدرجة فالمصدر ما نشرش درجات، فالتطبيق ما بيعرضش أي درجة ولا بيخترعها، والأحاديث اللي بلا إسناد في المصدر موقوفة ومش داخلة التطبيق."},
         };
         for (String[] it : items) {
             TextView t = new TextView(this);
@@ -849,12 +850,6 @@ public class MainActivity extends Activity {
             t.setTextColor(INK);
             t.setLineSpacing(dp(4), 1.25f);
             body.addView(t);
-            TextView credit = new TextView(this);
-            credit.setText(TafsirStore.CREDIT);
-            credit.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
-            credit.setTextColor(MUTED);
-            credit.setPadding(0, dp(8), 0, 0);
-            body.addView(credit);
         }
         sc.addView(body);
         card.addView(sc, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(240)));
@@ -907,9 +902,8 @@ public class MainActivity extends Activity {
         wrap.setOrientation(LinearLayout.VERTICAL);
 
         TextView note = new TextView(this);
-        note.setText("من " + data.adhkarSource + " · " + arabicNumber(data.adhkar.size())
-                + " ذكر جاهز من " + arabicNumber(data.adhkarTotal)
-                + " · الباقي موقوف لعدم وجود إسناد في المصدر · عناوين الأبواب زي ما المصدر نشرها بالإنجليزي");
+        note.setText(arabicNumber(data.adhkar.size()) + " ذكر جاهز من " + arabicNumber(data.adhkarTotal)
+                + " · الباقي موقوف لعدم وجود إسناد في المصدر · المصدر وترقيمه في «عن التطبيق والمصادر»");
         note.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         note.setTextColor(MUTED);
         note.setPadding(dp(16), dp(10), dp(16), dp(4));
@@ -970,19 +964,6 @@ public class MainActivity extends Activity {
                 r.setPadding(0, dp(8), 0, 0);
                 card.addView(r);
             }
-
-            TextView ref = new TextView(this);
-            ref.setText("المصدر: " + k.reference);
-            ref.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(12));
-            ref.setTextColor(MUTED);
-            ref.setPadding(0, dp(6), 0, 0);
-            card.addView(ref);
-
-            TextView grade = new TextView(this);
-            grade.setText("الدرجة: مش منشورة في المصدر، فمش بنخترعها");
-            grade.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(11));
-            grade.setTextColor(MUTED);
-            card.addView(grade);
 
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
