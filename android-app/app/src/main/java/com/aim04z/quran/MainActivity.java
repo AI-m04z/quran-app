@@ -635,26 +635,26 @@ public class MainActivity extends Activity {
     }
 
     // Pages 1 and 2 are the Complex's two illuminated opening plates, and text mode draws every
-    // page. Both are composed in the same plain frame the other 602 plates use: a pale green band
-    // round a white field, the surah and the juz above it, the text inside. The user's decision of
-    // 11 Dec 2026 is that those two pages are ordinary pages like the rest, so the frame is drawn
-    // here rather than taken from the plate, and the illuminated plates are never drawn.
+    // page. Both are composed in the frame the other 602 plates use: the Complex's own border taken
+    // from page 3 of the same digital copy with its text removed, so the scalloped edge matches the
+    // printed pages exactly. The user's decision of 11 Dec 2026 is that those two pages are ordinary
+    // pages like the rest: the frame yes, the medallion and the surah cartouche never.
     // See docs/pages-1-2.md.
-    private static final int PAGE_W = 1080, PAGE_H = 1786;
-    private static final int FRAME_COLOR = 0xFFC0E2C9;   // the band colour measured on plate 3
-    private static final float BAND = 70f;               // band width measured on plate 3
+    private Bitmap frameBitmap;
 
-    private void drawPlateFrame(Canvas c) {
-        c.drawColor(0xFFFFFFFF);
-        Paint band = new Paint(Paint.ANTI_ALIAS_FLAG);
-        band.setStyle(Paint.Style.STROKE);
-        band.setStrokeWidth(BAND);
-        band.setColor(FRAME_COLOR);
-        // the band sits on the same lines as plate 3: x 0..70 and 1010..1080, y 73..143 and 1657..1727
-        c.drawRect(new android.graphics.RectF(BAND / 2f, 108f, PAGE_W - BAND / 2f, PAGE_H - 94f), band);
+    /** The plate's border with its text taken out: same scallop, same band, same white field. */
+    private Bitmap frame() {
+        if (frameBitmap == null) {
+            try {
+                frameBitmap = BitmapFactory.decodeStream(getAssets().open("pages/frame.webp"));
+            } catch (Exception e) {
+                frameBitmap = null;
+            }
+        }
+        return frameBitmap;
     }
 
-    // the white field inside that band
+    // where the frame's white field sits in pages/frame.webp, in pixels
     private static final float FIELD_L = 116f, FIELD_R = 964f, FIELD_T = 168f, FIELD_B = 1638f;
 
     /** One word, or one ayah marker, of a composed line. */
@@ -685,9 +685,11 @@ public class MainActivity extends Activity {
      * the same page breaks. The other 602 plates are drawn untouched. See docs/pages-1-2.md.
      */
     private Bitmap composeOpeningPage(int pageNo, List<float[]> outPolys, int[] outSurahs, int[] outAyahs) {
-        Bitmap out = Bitmap.createBitmap(PAGE_W, PAGE_H, Bitmap.Config.ARGB_8888);
+        Bitmap frame = frame();
+        if (frame == null) return null;
+        Bitmap out = Bitmap.createBitmap(frame.getWidth(), frame.getHeight(), Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(out);
-        drawPlateFrame(c);
+        c.drawBitmap(frame, 0f, 0f, null);
 
         // pageStart[0] is ayah 1, so page p runs from pageStart[p-1] up to pageStart[p]-1
         int from = data.pageStart[pageNo - 1];
@@ -701,7 +703,7 @@ public class MainActivity extends Activity {
         ink.setTextAlign(Paint.Align.LEFT);
         c.drawText("سُورَةُ " + data.surahs.get(surahNo - 1).ar, 74f, 44f, ink);
         ink.setTextAlign(Paint.Align.RIGHT);
-        c.drawText(juzArabic(data.juzOf(from)), PAGE_W - 74f, 44f, ink);
+        c.drawText(juzArabic(data.juzOf(from)), frame.getWidth() - 74f, 44f, ink);
 
         // the font paints final letters outside their advance width, so the paragraph keeps a
         // margin of its own inside the field or the last word of a line is clipped

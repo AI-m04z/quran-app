@@ -15,11 +15,10 @@ plate. Do not let the plate reconstruction bring the medallion back.
 
 Pages 1 and 2 here are **composed by this app**, not by the Complex:
 
-- The frame is drawn by the app (`MainActivity.drawPlateFrame`): a pale green
-  band, colour `#C0E2C9` and 70 px wide, on the same lines as plate 3 of the
-  Complex's digital copy (x 0–70 and 1010–1080, y 73–143 and 1657–1727) round a
-  white field. It is drawn rather than copied so no plate artwork is modified,
-  and its outer edge is straight where the print has a slight scallop.
+- The frame is the Complex's own border, taken from page 3 of the same digital
+  copy with that page's text removed (`assets/pages/frame.webp`): the scalloped
+  edge, the band's shape and its colour are the plate's own, sampled from it and
+  not recoloured. The field inside is white and the text is laid out in it.
 - The text is al-Fatiha (page 1) and al-Baqarah 1–5 (page 2), from the same
   Tanzil text the rest of the app uses, shaped with the KFGQPC Uthmanic Hafs
   font. The glyph size is chosen per page so the text fills the frame the way a

@@ -116,6 +116,8 @@ public class ScreenRenderTest {
         shot(a, "1-page-1");
         call(a, "showPage", new Class<?>[]{int.class}, 2);
         shot(a, "2-page-2");
+        call(a, "showPage", new Class<?>[]{int.class}, 4);
+        shot(a, "4-page-4");
         call(a, "showPage", new Class<?>[]{int.class}, 293);
         shot(a, "3-page-293");
         call(a, "showChapter", new Class<?>[]{List.class}, firstChapter(a));
