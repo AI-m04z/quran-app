@@ -1,0 +1,56 @@
+# Sources, terms and what each one permits
+
+Checked 2026-12-11. Costs are listed as money; there is no paid source in this layer.
+
+## 1. Quran text: Tanzil Quran Text (Uthmani), v1.1
+
+- Source: https://tanzil.net/download/ (text), https://tanzil.net/res/text/metadata/quran-data.xml (metadata)
+- Licence: Creative Commons Attribution 3.0, with the publisher's own conditions in the copyright block that travels inside the file.
+- What it permits: verbatim copies, distribution, and use in any website or application. Public redistribution of the text is allowed.
+- What it requires: the text must not be changed; Tanzil must be named as the source; a link to tanzil.net must be present; the copyright notice must be reproduced in copies and in files derived from the text.
+- Cost: free.
+- Verified: 6236 ayahs, per-surah counts match the publisher's metadata, the `.txt` and `.xml` downloads agree letter for letter on all 6236 ayahs, the notice is intact, and the SHA-256 of the text file is recorded in `data/quran/edition.json`.
+- Constraint for the app: never edit an ayah, keep the notice reachable, and link to Tanzil.
+
+## 2. Per-ayah recitation audio: everyayah.com, served by the Islamic Network CDN
+
+- Source: https://everyayah.com/data/Alafasy_128kbps/ and https://cdn.islamic.network/quran/audio/128/ar.alafasy/{ayah}.mp3
+- Licence: **none published.** The site has no terms page, no licence file and no robots.txt (checked 2026-12-11). The one explicit statement on the site is in the timings disclaimer, asking for a link back. Maqra, which mirrors the same files, states plainly that it holds no rights and that one set's own info file says "Recitation license: UNKNOWN".
+- What it permits: nothing is granted in writing. What the mirrors ask of users: credit the reciter and everyayah.com, link back, keep use non-commercial, do not alter the recordings.
+- Cost: free to stream.
+- What this repository does: ships URLs, byte sizes and SHA-256 hashes only. No audio file is stored or redistributed.
+- Which host the hashes belong to: everyayah.com, and that is the primary URL in the manifest. **cdn.islamic.network serves the same ayah at the same bitrate and the same byte length, but it is not the same file.** On 4:57 (global ayah 550) the everyayah file hashes to `1f1da135...` and the CDN copy to `dacb8764...`, both 531353 bytes, with 66 bytes differing near the end and a different ETag. An app that verifies hashes must therefore use the everyayah URL, or hold a separate hash set for the CDN.
+- Blocker: bundling the audio into a published app, or hosting the files, has no written permission. If the app is free, streams from the CDN, credits the reciter and everyayah.com and removes a recording on request, that is the defensible position. Anything beyond that needs a written grant from the reciter or the publisher.
+- Verified: 6236 files named `SSSAAA.mp3`, byte sizes and hashes recorded. Two files (`037152.mp3`, `078040.mp3`) do not match everyayah.com's own published MD5 list; every other file does.
+
+## 3. Adhkar: OpenDua v0.0.5 (Hisn al-Muslim edition)
+
+- Source: https://opendua.org/downloads (dataset v0.0.5, released 2026-11-21)
+- Licence: CC BY 4.0 for the dataset and the recordings. OpenDua states it claims no rights in the religious text itself.
+- What it permits: redistribution, inclusion in an application, and commercial use, with attribution.
+- What it requires: "Data: OpenDua. Recitation: Muhammad Jumah for OpenDua."
+- Cost: free.
+- Verified: 267 entries in 132 chapters; entry numbering 1..267 matches hisnmuslim.com's independent numbering exactly, so the Hisn al-Muslim reference on each entry is checkable.
+- Gap: OpenDua publishes no hadith citations, and neither does the hisnmuslim.com API. Every entry carries its book reference ("Hisn al-Muslim, no. N"); none carries a hadith citation. 16 entries that are only a hadith narration are marked `blocked-missing-citation`.
+- Audio: 249 of 267 entries have a recording; the rest do not yet exist upstream.
+
+## 4. Cross-check source: hisnmuslim.com API
+
+- Source: https://www.hisnmuslim.com/api/ar/{chapter}.json
+- Licence: none published.
+- What it is used for: the repeat count of each dhikr, and a hash of an independent copy of the Arabic so the two editions can be compared. The text itself is deliberately not stored in this repository.
+
+## 5. Prayer times
+
+- Method data: Aladhan, https://api.aladhan.com/v1/methods , free and keyless. Used to record the Egyptian method parameters (Fajr 19.5, Isha 17.5).
+- Calculation: adhan-js, https://github.com/batoulapps/adhan-js , MIT. Runs on the device, so the adhan does not depend on a network call.
+- Cost: free.
+
+## 6. Hijri calendar
+
+- Conversion: hijridate 2.3.0, MIT, implementing the Umm al-Qura (KACST) month table, valid 1924 to 2077.
+- Authority: Egypt's Dar al-Ifta, https://www.dar-alifta.org . No public API, no terms page, no robots.txt. Used as a link target and, at most once a day, as a source for the confirmed current Hijri date, which their pages carry in the header. Details and the reading policy are in [CALENDAR.md](CALENDAR.md).
+
+## 7. Word-level timings (not included yet)
+
+- cpfair/quran-align, https://github.com/cpfair/quran-align : code MIT, generated timing data CC BY 4.0. It gives per-word start and end times for a reciter's per-ayah files, which is what a "follow the words while listening" feature needs. It is not in this layer yet.
