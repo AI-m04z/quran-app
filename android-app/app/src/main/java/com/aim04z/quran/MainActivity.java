@@ -607,7 +607,7 @@ public class MainActivity extends Activity {
     public void buildAbout() {
         screen = SCREEN_ABOUT;
         headerAllowed = true;
-        highlightTab(0);
+        highlightTab(3);
         ScrollView sv = new ScrollView(this);
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -1488,6 +1488,7 @@ public class MainActivity extends Activity {
 
     private void showChapter(final List<Data.Dhikr> entries) {
         headerAllowed = true;
+        highlightTab(1);
         screen = SCREEN_CHAPTER;
         ScrollView sv = new ScrollView(this);
         LinearLayout col = new LinearLayout(this);
