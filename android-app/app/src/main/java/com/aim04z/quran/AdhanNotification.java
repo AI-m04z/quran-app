@@ -14,7 +14,7 @@ public class AdhanNotification {
         return prayer >= 0 ? "حان وقت صلاة " + AdhanTimes.NAMES_AR[prayer] : "الأذان";
     }
 
-    public static final String BODY = "الأذان شغال · اضغط على إيقاف لو عايز تسكته";
+    public static final String BODY = "الأذان شغال، اضغط على إيقاف لو عايز تسكته";
 
     public static RemoteViews view(Context c, int prayer) {
         RemoteViews rv = new RemoteViews(c.getPackageName(), R.layout.notification_adhan);

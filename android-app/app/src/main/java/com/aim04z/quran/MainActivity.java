@@ -1685,13 +1685,13 @@ public class MainActivity extends Activity {
         long h = ms / 3600000L, m = (ms / 60000L) % 60, sec = (ms / 1000L) % 60;
         String name = AdhanTimes.NAMES_AR[(int) next[1]];
         String clock = Prayer.clock(AdhanTimes.hoursOf(next[0]));
-        adhanCountdown.setText("باقي " + arabicNumber((int) h) + ":" + two((int) m) + ":" + two((int) sec)
+        adhanCountdown.setText("باقي " + h + ":" + two((int) m) + ":" + two((int) sec)
                 + " على أذان " + name + " · " + clock);
     }
 
+    /** Latin digits, two places, so the countdown reads like the prayer times next to it. */
     private static String two(int v) {
-        String s = arabicNumber(v);
-        return s.length() < 2 ? "٠" + s : s;
+        return v < 10 ? "0" + v : String.valueOf(v);
     }
 
     /** The adhan settings: a master switch, one switch per prayer, the reminder, and a test. */
