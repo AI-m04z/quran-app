@@ -16,7 +16,9 @@ Not assumed. These were installed and a real APK was produced:
 - Gradle 8.9 with Android Gradle Plugin 8.7.2
 - A minimal app module (`compileSdk 35`, `minSdk 24`, `targetSdk 35`) built with `assembleDebug`, producing `app/build/outputs/apk/debug/app-debug.apk`
 
-So an installable debug APK can be built here. What is missing is the app itself: no UI, no screens, no player, no notifications have been written yet.
+The app in `android-app/` now builds here with the same toolchain, producing `app-release.apk` (482 KB) with no third-party libraries at all, so the build needs no network once the Android Gradle Plugin is cached.
+
+What that APK contains: the mushaf reader, per-ayah audio playback, the adhkar with their references, prayer times with the next one highlighted, the upcoming Islamic dates, and a text-size control. What it does not contain: voice-based recitation teaching, and adhan notifications.
 
 ## What cannot be done here
 
@@ -31,6 +33,17 @@ So an installable debug APK can be built here. What is missing is the app itself
 3. For the store: create an upload keystore, keep it and its passwords out of the repository (`.gitignore` already excludes `*.jks`, `*.keystore`, `local.properties` and `build/`), build a release `.aab`, and upload it in Play Console.
 4. Expect a first review of a few days for a new developer account.
 
-## Order of work for the app
+## Text size
 
-The data layer is done. The app is the next piece, and the order that avoids rework is: mushaf reader on the verified text, then per-ayah audio playback against the manifest, then adhkar, then prayer times and the adhan, then the Hijri reminders, and last the voice practice, because that is the part that needs the most testing on a real device.
+Two controls, deliberately multiplied rather than merged:
+
+- the phone's own font size, which Android applies to `sp` units;
+- an in-app A- / A+ control in the header, 85% to 180%, stored in `SharedPreferences`.
+
+Both the Quran text and the adhkar use the in-app multiplier on top of `sp`, so a user who has already enlarged text system-wide gets their setting plus the app's. Every screen scrolls, so the largest size wraps instead of clipping.
+
+## What is left
+
+- Voice-based recitation teaching: needs speech recognition and per-word alignment against the text, and testing on a real device.
+- Adhan notifications: the times are shown; nothing schedules a reminder yet.
+- A real signing key: the published APK is signed with the standard debug key so it can be installed directly. A Play upload needs his own keystore, which should never be created in a shared environment.
