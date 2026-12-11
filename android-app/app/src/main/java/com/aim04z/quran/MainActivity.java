@@ -547,7 +547,8 @@ public class MainActivity extends Activity {
                 .setLineSpacing(extra, 1f)
                 .build();
 
-        float top = FIELD_T + Math.max(0f, (FIELD_B - FIELD_T - layout.getHeight()) / 2f);
+        // text starts at the top of the field, exactly where the printed pages start
+        float top = FIELD_T;
         c.save();
         c.translate(FIELD_L, top);
         layout.draw(c);
@@ -568,11 +569,6 @@ public class MainActivity extends Activity {
                 }
             }
         }
-
-        ink.setTextAlign(Paint.Align.CENTER);
-        ink.setColor(GOLD);
-        ink.setTextSize(44f);
-        c.drawText(arabicNumber(pageNo), frame.getWidth() / 2f, 1776f, ink);
 
         for (int g = from; g <= to; g++) {
             int idx = g - from;
