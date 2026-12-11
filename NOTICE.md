@@ -26,6 +26,17 @@ Amiri Quran, `android-app/app/src/main/assets/fonts/amiri_quran.ttf`, sha256 8fa
 
 One codepoint only: U+06DF (ARABIC SMALL HIGH ROUNDED ZERO). The KFGQPC Hafs build maps it to the dotted-circle glyph, so the app draws that single mark from Amiri Quran, which carries the small circle the printed mushaf shows. Every other character is drawn by KFGQPC Hafs.
 
+## Mushaf page images
+
+The 604 page images in `android-app/app/src/main/assets/pages/` are the digital copy of the
+Madinah Mushaf published by the King Fahd Complex for the Printing of the Holy Quran
+(https://qurancomplex.gov.sa/mushaf-printing). They are shipped unaltered.
+
+Pages 1 and 2 of the Complex's copy are illuminated medallion plates. The app draws those two
+pages itself, in the frame of the ordinary pages, and that frame (`assets/pages/frame.webp`) is
+the border of page 3 of the same digital copy with that page's text removed: the plate's own
+shape and colour, not a redrawn version. See `docs/pages-1-2.md`.
+
 ## Adhkar text and audio
 
 Data and recitation: OpenDua (https://opendua.org), CC BY 4.0. OpenDua states it claims no rights in the religious text itself.
