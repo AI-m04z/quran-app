@@ -1,5 +1,8 @@
 package com.aim04z.quran;
 
+import java.util.Calendar;
+import java.util.TimeZone;
+
 /**
  * Prayer time calculation. This is a calculation, not an announcement: local mosques may
  * differ by a few minutes, and the app says which method it used.
@@ -7,6 +10,20 @@ package com.aim04z.quran;
 public class Prayer {
 
     public static final String[] NAMES_AR = {"الفجر", "الشروق", "الظهر", "العصر", "المغرب", "العشاء"};
+
+    /**
+     * The zone's real offset on that date, in hours, from the device's own time zone database.
+     * Egypt is on summer time from the last Friday of April to the last Thursday of October, so a
+     * fixed +2 puts every time an hour early for half the year. The adhan alarms always used the
+     * real offset; this is what makes the screen agree with them.
+     */
+    public static double offsetHours(String tzId, int year, int month, int day) {
+        TimeZone tz = TimeZone.getTimeZone(tzId);
+        Calendar c = Calendar.getInstance(tz);
+        c.set(year, month - 1, day, 12, 0, 0);
+        c.set(Calendar.MILLISECOND, 0);
+        return tz.getOffset(c.getTimeInMillis()) / 3600000.0;
+    }
 
     public static double[] times(int year, int month, int day, double lat, double lon,
                                  double tzHours, double fajrAngle, double ishaAngle) {

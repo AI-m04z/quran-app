@@ -204,8 +204,9 @@ public class PageViewGestureTest {
         Bitmap next = Bitmap.createBitmap(1000, 2200, Bitmap.Config.ARGB_8888);
         v.setPage(next, new ArrayList<>(), new int[0], new int[0],
                 0f, 0f, 1000f, 2200f, 1000f, 2200f, 0f, 0f, 1000f);
-        assertEquals("a new page opens at fit width", 1f, v.zoomLevel(), 0.001f);
-        assertEquals("and with no pan carried over", 0f, v.offset()[0], 0.001f);
+        // The reader asked for the zoom to survive a page turn: a reader following one line at a
+        // larger size does not want to pinch again on every page.
+        assertEquals("the zoom he set survives the page turn", 2.2f, v.zoomLevel(), 0.3f);
         assertTrue("and it is not mid-turn", !v.isTurning());
     }
 

@@ -66,7 +66,6 @@ public class MainActivity extends Activity {
 
     private static final double LAT = 30.0444;
     private static final double LON = 31.2357;
-    private static final double TZ = 2.0;
     static final String TZ_ID = "Africa/Cairo";
 
     // the place the times are for: picked by hand, or taken from the phone
@@ -131,6 +130,8 @@ public class MainActivity extends Activity {
     /** KFGQPC HAFS Uthmanic Script, bundled unmodified under its own licence. */
     private Typeface quranFont;
     private int tab = 0;
+    /** The tab he asked for while the data was still loading, applied as soon as it is in. */
+    private int pendingTab = 0;
     private int page = 1;
     /** true = printed page images, false = the flowing text page. */
     private boolean imageMode = true;
@@ -221,9 +222,14 @@ public class MainActivity extends Activity {
             Button b = new Button(this);
             b.setText(names[i]);
             b.setAllCaps(false);
-            b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            b.setTextSize(TypedValue.COMPLEX_UNIT_SP, chromeSp(14));
             b.setBackgroundColor(Color.TRANSPARENT);
             b.setPadding(dp(14), dp(8), dp(14), dp(8));
+            // a tab is a touch target before it is a label: 48dp tall, whatever the text size
+            b.setMinHeight(dp(48));
+            b.setMinimumHeight(dp(48));
+            b.setMinWidth(dp(48));
+            b.setMinimumWidth(dp(48));
             final int idx = i;
             b.setOnClickListener(v -> showTab(idx));
             bar.addView(b);
@@ -236,7 +242,7 @@ public class MainActivity extends Activity {
         root.addView(content, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         status = new TextView(this);
-        status.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        status.setTextSize(TypedValue.COMPLEX_UNIT_SP, chromeSp(12));
         status.setTextColor(MUTED);
         status.setPadding(dp(16), dp(6), dp(16), dp(10));
         status.setText("جاهز");
@@ -245,6 +251,11 @@ public class MainActivity extends Activity {
         root.addView(status);
 
         setContentView(root);
+        // Android 15 draws every app edge to edge whatever the app asks for, so the bars and the
+        // status line would sit under the system status bar and the navigation bar. The tab row
+        // is the first thing under the status bar on the reading screen, and a tab whose top half
+        // is under the clock is a tab that does not answer a touch. Inset the whole root once.
+        applyWindowInsets(root);
         updateScaleLabel();
 
         final TextView loading = new TextView(this);
@@ -267,7 +278,7 @@ public class MainActivity extends Activity {
                             } else {
                                 AdhanService.channels(MainActivity.this);
                                 AdhanSchedule.scheduleNext(MainActivity.this);
-                                showTab(0);
+                                showTab(pendingTab);
                                 status.setText(arabicNumber(d.surahs.size()) + " سورة · "
                                         + arabicNumber(d.ayahTotal) + " آية · "
                                         + arabicNumber(d.adhkar.size()) + " ذكر من " + arabicNumber(d.adhkarTotal));
@@ -395,7 +406,21 @@ public class MainActivity extends Activity {
     }
 
     private void showTab(int i) {
-        if (data == null) return;
+        if (data == null) {
+            // The data is still being read on the first launch. The tab still answers: it marks
+            // itself and says what it is waiting for, instead of swallowing the touch.
+            tab = i;
+            pendingTab = i;
+            highlightTab(i);
+            TextView wait = new TextView(this);
+            wait.setText("بيفتح البيانات…");
+            wait.setTextSize(TypedValue.COMPLEX_UNIT_SP, chromeSp(16));
+            wait.setTextColor(MUTED);
+            wait.setPadding(dp(16), dp(24), dp(16), dp(16));
+            setContent(wait);
+            return;
+        }
+        pendingTab = i;
         tab = i;
         highlightTab(i);
         content.removeAllViews();
@@ -748,6 +773,8 @@ public class MainActivity extends Activity {
         frame.setBackgroundColor(BG);
 
         final PageView pv = new PageView(this);
+        // the app's own size control applies to the plate too, from 100% up
+        pv.setZoomSeed(Math.max(1f, scale));
         pv.setBackgroundColor(BG);
         final FrameLayout pageHost = new FrameLayout(this);
         pageHost.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
@@ -774,6 +801,12 @@ public class MainActivity extends Activity {
         Button info = navButton("؟");
         info.setOnClickListener(v -> { barsHidden = false; showBars(true); buildAbout(); });
         top.addView(info);
+        Button smaller = navButton("أ-");
+        smaller.setOnClickListener(v -> changeScale(-0.1f));
+        top.addView(smaller);
+        Button bigger = navButton("أ+");
+        bigger.setOnClickListener(v -> changeScale(0.1f));
+        top.addView(bigger);
         TextView where = new TextView(this);
         where.setText("صفحة " + arabicNumber(page) + " من " + arabicNumber(total));
         where.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(11));
@@ -1001,6 +1034,7 @@ public class MainActivity extends Activity {
         if (p < 1 || p > total) return null;
         if (neighbourCache != null && neighbourPage == p) return neighbourCache;
         Bitmap b = pageBitmap(p);
+        if (b != null && night) b = NightPlate.apply(b);
         if (b != null) {
             neighbourCache = b;
             neighbourPage = p;
@@ -1044,9 +1078,10 @@ public class MainActivity extends Activity {
                 polys.add(pts);
             }
             float[] vb = viewBox(name);
-            float[] cr = crop(name);
+            // The artwork's own viewBox is all the mapping needs; the crop table assumed every
+            // plate was the same size as the artwork file, which none of them are.
             pv.setPage(bmp, polys, surahs, ayahs, vb[0], vb[1], vb[2], vb[3],
-                    cr[0], cr[1], cr[2], cr[3], cr[4]);
+                    0f, 0f, 0f, 0f, 0f);
             if (status != null) status.setText("");
         } catch (Exception e) {
             status.setText("مش قادر أفتح الصفحة · جرّب تاني");
@@ -1111,6 +1146,10 @@ public class MainActivity extends Activity {
         Button index = navButton("الفهرس");
         index.setOnClickListener(v -> { stopAudio(); buildIndex(); });
         top.addView(index);
+        // and back to the printed plate, the same way he came: both directions work
+        Button plate = navButton("مصحف");
+        plate.setOnClickListener(v -> { imageMode = true; showPage(page); });
+        top.addView(plate);
         Button info = navButton("؟");
         info.setOnClickListener(v -> status.setText(PAGE_NOTE));
         top.addView(info);
@@ -1187,7 +1226,14 @@ public class MainActivity extends Activity {
         bottom.addView(next);
         box.addView(bottom);
 
-        frame.addView(box);
+        // A sideways swipe turns the page here too, and a pinch asks for a different text size.
+        PageSwipe swipe = new PageSwipe(this);
+        swipe.addView(box, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        swipe.setOnSwipe(dir -> showPage(page + dir));
+        swipe.setOnPinch(dir -> changeScale(dir > 0 ? 0.1f : -0.1f));
+        frame.addView(swipe, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContent(frame);
     }
 
@@ -1485,19 +1531,28 @@ public class MainActivity extends Activity {
         LinearLayout wrap = new LinearLayout(this);
         wrap.setOrientation(LinearLayout.VERTICAL);
 
+        TextView heading = new TextView(this);
+        heading.setText("حصن المسلم");
+        heading.setTextSize(TypedValue.COMPLEX_UNIT_SP, chromeSp(21));
+        heading.setTypeface(Typeface.DEFAULT_BOLD);
+        heading.setTextColor(INK);
+        heading.setPadding(dp(16), dp(10), dp(16), dp(2));
+        wrap.addView(heading);
+
         TextView note = new TextView(this);
-        note.setText(arabicNumber(data.adhkar.size()) + " ذكر جاهز من " + arabicNumber(data.adhkarTotal)
-                + " · الباقي موقوف لعدم وجود إسناد في المصدر · المصدر وترقيمه في «عن التطبيق والمصادر»");
-        note.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        note.setText(arabicNumber(data.adhkar.size()) + " ذكر في " + arabicNumber(keys.size())
+                + " بابًا · المصدر وترقيمه في «عن التطبيق والمصادر»");
+        note.setTextSize(TypedValue.COMPLEX_UNIT_SP, chromeSp(11));
         note.setTextColor(MUTED);
-        note.setPadding(dp(16), dp(10), dp(16), dp(4));
+        note.setPadding(dp(16), 0, dp(16), dp(6));
         wrap.addView(note);
 
         List<String[]> rows = new ArrayList<>();
         for (Integer key : keys) {
             List<Data.Dhikr> l = byChapter.get(key);
-            rows.add(new String[]{"الباب " + arabicNumber(key),
-                    arabicNumber(l.size()) + " ذكر", "", l.get(0).chapterTitle});
+            String name = l.get(0).chapterAr == null || l.get(0).chapterAr.isEmpty()
+                    ? "الباب " + arabicNumber(key) : l.get(0).chapterAr;
+            rows.add(new String[]{name, arabicNumber(l.size()) + " ذكر", "", ""});
         }
         ListView lv = listOf(new CardAdapter(rows, false));
         lv.setOnItemClickListener((p, v, pos, id) -> showChapter(byChapter.get(keys.get(pos))));
@@ -1518,29 +1573,41 @@ public class MainActivity extends Activity {
         back.setOnClickListener(v -> buildAdhkar());
         col.addView(back);
 
-        int idx = 0;
+        if (!entries.isEmpty()) {
+            TextView heading = new TextView(this);
+            String name = entries.get(0).chapterAr == null || entries.get(0).chapterAr.isEmpty()
+                    ? "الباب " + arabicNumber(entries.get(0).chapter) : entries.get(0).chapterAr;
+            heading.setText(name);
+            heading.setTextSize(TypedValue.COMPLEX_UNIT_SP, chromeSp(19));
+            heading.setTypeface(Typeface.DEFAULT_BOLD);
+            heading.setTextColor(INK);
+            heading.setPadding(dp(6), dp(10), dp(6), dp(4));
+            col.addView(heading);
+        }
+
         for (Data.Dhikr k : entries) {
-            idx++;
             LinearLayout card = new LinearLayout(this);
             card.setOrientation(LinearLayout.VERTICAL);
             card.setPadding(dp(16), dp(14), dp(16), dp(14));
             card.setBackground(rounded(CARD, STROKE, 18));
-
-            TextView t = new TextView(this);
-            t.setText("الباب " + arabicNumber(k.chapter) + "، الذكر " + arabicNumber(idx)
-                    + " من " + arabicNumber(entries.size()));
-            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(14));
-            t.setTypeface(Typeface.DEFAULT_BOLD);
-            t.setTextColor(ACCENT);
-            card.addView(t);
 
             TextView body = new TextView(this);
             body.setText(k.arabic);
             body.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(21));
             body.setTextColor(INK);
             body.setLineSpacing(dp(7), 1.15f);
-            body.setPadding(0, dp(8), 0, 0);
+            body.setPadding(0, 0, 0, 0);
             card.addView(body);
+
+            // "ده اتقال ليه؟" answered from the source itself, or said plainly when it is silent.
+            TextView why = new TextView(this);
+            why.setText(k.reason != null && !k.reason.isEmpty()
+                    ? "ده اتقال ليه؟ · من المصدر: " + k.reason
+                    : "ده اتقال ليه؟ · المصدر ماذكرش سبب");
+            why.setTextSize(TypedValue.COMPLEX_UNIT_SP, chromeSp(12));
+            why.setTextColor(MUTED);
+            why.setPadding(0, dp(9), 0, 0);
+            card.addView(why);
 
             if (!k.repeatText.isEmpty()) {
                 TextView r = new TextView(this);
@@ -1566,6 +1633,15 @@ public class MainActivity extends Activity {
             lp.bottomMargin = dp(10);
             col.addView(card, lp);
         }
+
+        // The end of a set is a place a reader arrives at: give them the way out there too.
+        Button out = sizeButton("رجوع للأبواب");
+        out.setOnClickListener(v -> buildAdhkar());
+        LinearLayout.LayoutParams outLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        outLp.setMargins(0, dp(6), 0, dp(10));
+        col.addView(out, outLp);
+
         sv.addView(col);
         setContent(sv);
         showBars(true);
@@ -1581,7 +1657,8 @@ public class MainActivity extends Activity {
         Calendar now = Calendar.getInstance(TimeZone.getTimeZone(TZ_ID));
         int y = now.get(Calendar.YEAR), m = now.get(Calendar.MONTH) + 1, d = now.get(Calendar.DAY_OF_MONTH);
         Qibla.Method method = Qibla.method(methodId);
-        double[] t = Prayer.times(y, m, d, placeLat, placeLon, TZ, method.fajr, method.isha);
+        double[] t = Prayer.times(y, m, d, placeLat, placeLon,
+                Prayer.offsetHours(TZ_ID, y, m, d), method.fajr, method.isha);
         double nowH = now.get(Calendar.HOUR_OF_DAY) + now.get(Calendar.MINUTE) / 60.0;
 
         int next = -1;
@@ -2242,13 +2319,16 @@ public class MainActivity extends Activity {
         Button b = new Button(this);
         b.setText(label);
         b.setAllCaps(false);
-        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(11));
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, chromeSp(12));
         b.setTextColor(ACCENT);
-        b.setPadding(dp(10), dp(2), dp(10), dp(2));
-        b.setMinHeight(0);
-        b.setMinimumHeight(0);
-        b.setMinWidth(0);
-        b.setMinimumWidth(0);
+        b.setPadding(dp(10), dp(4), dp(10), dp(4));
+        // A control is tappable before it is pretty: 44dp of height, and never smaller text than
+        // the reading scale would allow. At 85% these used to drop to about 9sp and the two dots
+        // of the ت in التالية merged into one, which read as النالية.
+        b.setMinHeight(dp(44));
+        b.setMinimumHeight(dp(44));
+        b.setMinWidth(dp(44));
+        b.setMinimumWidth(dp(44));
         b.setBackground(rounded(CHIP, STROKE, 12));
         return b;
     }
@@ -2257,7 +2337,9 @@ public class MainActivity extends Activity {
         Button b = new Button(this);
         b.setText(label);
         b.setAllCaps(false);
-        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, chromeSp(13));
+        b.setMinHeight(dp(44));
+        b.setMinimumHeight(dp(44));
         b.setTextColor(ACCENT);
         b.setPadding(dp(12), dp(4), dp(12), dp(4));
         b.setBackground(rounded(CHIP, STROKE, 14));
@@ -2279,6 +2361,36 @@ public class MainActivity extends Activity {
     /** base is in sp so the phone's own font scale still applies on top of the in-app control. */
     private float sp(float base) {
         return base * scale;
+    }
+
+    /**
+     * Chrome, not reading text: buttons, the tab row and the status line. The in-app control may
+     * make the reading text smaller, but a control keeps its own size, because a letterform that
+     * loses a dot stops being a letter. Enlarging still applies.
+     */
+    private float chromeSp(float base) {
+        return base * Math.max(1f, scale);
+    }
+
+    /** Keeps the whole app out from under the system status bar and navigation bar. */
+    private void applyWindowInsets(View root) {
+        root.setOnApplyWindowInsetsListener((v, insets) -> {
+            int top, bottom, left, right;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                android.graphics.Insets bars = insets.getInsets(
+                        android.view.WindowInsets.Type.systemBars()
+                                | android.view.WindowInsets.Type.displayCutout());
+                left = bars.left; top = bars.top; right = bars.right; bottom = bars.bottom;
+            } else {
+                left = insets.getSystemWindowInsetLeft();
+                top = insets.getSystemWindowInsetTop();
+                right = insets.getSystemWindowInsetRight();
+                bottom = insets.getSystemWindowInsetBottom();
+            }
+            v.setPadding(left, top, right, bottom);
+            return insets;
+        });
+        root.requestApplyInsets();
     }
 
     private String methodArabic() {

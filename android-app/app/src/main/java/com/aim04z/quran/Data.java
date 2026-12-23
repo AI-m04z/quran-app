@@ -34,7 +34,7 @@ public class Data {
     public static class Dhikr {
         public int hisn;
         public int chapter;
-        public String chapterTitle, title, arabic, reference, repeatText, gradingNote;
+        public String chapterTitle, chapterAr, title, arabic, reason, reference, repeatText, gradingNote;
     }
 
     public static class Occ {
@@ -110,6 +110,13 @@ public class Data {
         d.pageStart = starts(q.optJSONArray("pages"), d);
         d.juzStart = starts(q.optJSONArray("juz"), d);
 
+        // The Arabic section names and the source's own context lines, built by
+        // scripts/build_adhkar_ar.py. Absent file means the screen falls back to the chapter number.
+        JSONObject arNames = null;
+        try { arNames = new JSONObject(read(c, "adhkar-ar.json")); } catch (Exception ignored) { }
+        JSONObject arSections = arNames == null ? null : arNames.optJSONObject("sections");
+        JSONObject arReasons = arNames == null ? null : arNames.optJSONObject("reasons");
+
         JSONObject ad = new JSONObject(read(c, "adhkar.json"));
         JSONObject src = ad.optJSONObject("source");
         if (src != null) d.adhkarSource = src.optString("name");
@@ -129,12 +136,25 @@ public class Data {
                 k.chapterTitle = ch.optString("title");
             }
             k.title = o.optString("title");
+            if (arSections != null) k.chapterAr = arSections.optString(String.valueOf(k.chapter), "");
+            if (arReasons != null) k.reason = arReasons.optString(String.valueOf(k.hisn), "");
             StringBuilder sb = new StringBuilder();
             JSONArray rec = o.optJSONArray("recitation");
             if (rec != null) {
                 for (int j = 0; j < rec.length(); j++) {
                     if (j > 0) sb.append("\n\n");
                     sb.append(rec.getJSONObject(j).optString("arabic"));
+                }
+            }
+            if (sb.length() == 0) {
+                // Some entries carry no du'a of their own: the source states the act to do in its
+                // instruction instead. Showing that is right; showing an empty card is not.
+                JSONArray ins = o.optJSONArray("instructions");
+                if (ins != null) {
+                    for (int j = 0; j < ins.length(); j++) {
+                        if (j > 0) sb.append("\n\n");
+                        sb.append(ins.getJSONObject(j).optString("arabic"));
+                    }
                 }
             }
             k.arabic = sb.toString();

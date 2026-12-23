@@ -31,12 +31,15 @@ public class PageView extends View {
         public final int surah, ayah;
         public final Path path;
         public final RectF bounds;
+        /** The band rectangles this ayah actually occupies, in bitmap pixels. */
+        public final List<RectF> rects;
 
-        AyahBox(int surah, int ayah, Path path, RectF bounds) {
+        AyahBox(int surah, int ayah, Path path, RectF bounds, List<RectF> rects) {
             this.surah = surah;
             this.ayah = ayah;
             this.path = path;
             this.bounds = bounds;
+            this.rects = rects;
         }
     }
 
@@ -207,10 +210,10 @@ public class PageView extends View {
 
             @Override
             public boolean onSingleTapUp(MotionEvent e) {
-                // A plain tap on an ayah does nothing: the menu comes from a press and hold,
-                // so a stray tap while reading or dragging never starts playback.
-                int hit = hitTest(e.getX(), e.getY());
-                if (hit >= 0) return true;
+                // A tap is a tap: it shows or hides the chrome, wherever it lands. The menu comes
+                // from a press and hold, so a stray tap never starts playback. Before this, a tap
+                // on the text was swallowed because the ayah bands cover the whole page, and the
+                // bars could not be brought back by touching the page at all.
                 if (onBackgroundTap != null) onBackgroundTap.run();
                 return true;
             }
@@ -224,48 +227,101 @@ public class PageView extends View {
     /** Hands the view a source of neighbouring pages, so a sideways swipe can turn the page. */
     public void setPager(Pager p) { pager = p; }
 
-    /** Loads a page. Polygons are in the artwork's SVG space, given by the four viewBox numbers. */
+    /** Loads a page. Polygons are in the artwork's own SVG space, given by the four viewBox numbers. */
     public void setPage(Bitmap bmp, List<float[]> polys, int[] surahs, int[] ayahs,
                         float vbX, float vbY, float vbW, float vbH,
                         float origW, float origH, float offX, float offY, float cropW) {
-        float k = bmp == null ? 1f : bmp.getWidth() / cropW;
         page = bmp;
         boxes.clear();
         highlighted = -1;
         if (bmp != null) {
+            // The polygons are in the SVG viewBox the page artwork was drawn in, so the mapping to
+            // the bitmap is the viewBox scaled onto the bitmap itself. The old code scaled by the
+            // crop width instead, which assumed every plate is the same size as the artwork file;
+            // the shipped plates are 1080 px wide and 1554 to 1785 px tall, so that mapping put
+            // every ayah band above the line it belongs to, further off the taller the page.
+            float sx = bmp.getWidth() / vbW;
+            float sy = bmp.getHeight() / vbH;
             for (int i = 0; i < polys.size(); i++) {
                 float[] pts = polys.get(i);
                 Path p = new Path();
                 RectF r = new RectF(Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE);
+                List<RectF> rects = new ArrayList<>();
+                RectF run = null;
+                int corners = 0;
                 for (int j = 0; j + 1 < pts.length; j += 2) {
-                    float x = ((pts[j] - vbX) / vbW * origW - offX) * k;
-                    float y = ((pts[j + 1] - vbY) / vbH * origH - offY) * k;
+                    float x = (pts[j] - vbX) * sx;
+                    float y = (pts[j + 1] - vbY) * sy;
                     if (j == 0) p.moveTo(x, y); else p.lineTo(x, y);
                     r.left = Math.min(r.left, x);
                     r.top = Math.min(r.top, y);
                     r.right = Math.max(r.right, x);
                     r.bottom = Math.max(r.bottom, y);
+                    // The metadata comes as bands: runs of four corners, one rectangle each.
+                    if (run == null) { run = new RectF(x, y, x, y); corners = 0; }
+                    else { run.left = Math.min(run.left, x); run.top = Math.min(run.top, y);
+                           run.right = Math.max(run.right, x); run.bottom = Math.max(run.bottom, y); }
+                    if (++corners == 4) { rects.add(run); run = null; }
                 }
+                if (run != null) rects.add(run);
                 p.close();
-                boxes.add(new AyahBox(surahs[i], ayahs[i], p, r));
+                boxes.add(new AyahBox(surahs[i], ayahs[i], p, r, rects));
             }
         }
-        zoom = 1f;
-        dx = 0f;
-        dy = 0f;
+        // The reader's zoom and pan stay: a reader who zoomed in to follow a line does not want to
+        // zoom again on the next page. They are only brought back inside the new page's edges.
+        clampPan();
         clearPaging();
         requestLayout();
         invalidate();
+    }
+
+    /** Sets the zoom the next page opens at, from the app's text-size control. */
+    public void setZoomSeed(float z) {
+        zoom = clamp(z, 1f, MAX_ZOOM);
+        dx = 0f;
+        dy = 0f;
     }
 
     private int hitTest(float x, float y) {
         if (page == null) return -1;
         float bx = (x - dx) / (fit * zoom);
         float by = (y - dy) / (fit * zoom);
+        // A tap belongs to the band whose middle is nearest, not to the first box that happens to
+        // contain the point: the bands of neighbouring ayahs overlap on the line they share, and
+        // taking the first match gave the reader the ayah above the one he pressed.
+        int best = -1;
+        float bestArea = Float.MAX_VALUE;
+        float bestDist = Float.MAX_VALUE;
         for (int i = 0; i < boxes.size(); i++) {
-            if (boxes.get(i).bounds.contains(bx, by)) return i;
+            AyahBox b = boxes.get(i);
+            for (RectF r : b.rects) {
+                if (bx < r.left || bx > r.right || by < r.top || by > r.bottom) continue;
+                float area = Math.max(1f, (r.right - r.left) * (r.bottom - r.top));
+                float cx = (r.left + r.right) / 2f;
+                float cy = (r.top + r.bottom) / 2f;
+                float d = (bx - cx) * (bx - cx) + (by - cy) * (by - cy);
+                // The tighter band wins, and among equal bands the nearer one. Two ayahs share a
+                // line, so their bands touch; the band that actually holds the press is the one
+                // that owns it.
+                if (area < bestArea || (area == bestArea && d < bestDist)) {
+                    bestArea = area;
+                    bestDist = d;
+                    best = i;
+                }
+            }
         }
-        return -1;
+        if (best >= 0) return best;
+        // Outside every band: fall back to the nearest ayah on the page, so a press between two
+        // lines still opens the ayah whose line it is nearest.
+        for (int i = 0; i < boxes.size(); i++) {
+            RectF r = boxes.get(i).bounds;
+            float cx = (r.left + r.right) / 2f;
+            float cy = (r.top + r.bottom) / 2f;
+            float d = (bx - cx) * (bx - cx) + (by - cy) * (by - cy);
+            if (d < bestDist) { bestDist = d; best = i; }
+        }
+        return best;
     }
 
     private void clampPan() {
