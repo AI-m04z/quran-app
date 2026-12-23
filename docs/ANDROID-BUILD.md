@@ -47,3 +47,20 @@ Both the Quran text and the adhkar use the in-app multiplier on top of `sp`, so 
 - Voice-based recitation teaching: needs speech recognition and per-word alignment against the text, and testing on a real device.
 - Adhan notifications: the times are shown; nothing schedules a reminder yet.
 - A real signing key: the published APK is signed with the standard debug key so it can be installed directly. A Play upload needs his own keystore, which should never be created in a shared environment.
+
+## Signing, and the release workflow
+
+The release keystore is not in this repository and never will be. Locally the build reads it from a
+properties file outside the tree, pointed to by `QURAN_KEYSTORE_PROPERTIES`; if that variable is set
+and the file is missing, the build fails rather than falling back to the debug key.
+
+`.github/workflows/release.yml` builds, tests and publishes the APK for a tag using the repository's
+own Actions token. It needs four repository secrets, and **they are not configured yet**:
+
+- `QURAN_KEYSTORE_B64`
+- `QURAN_STORE_PASSWORD`
+- `QURAN_KEY_ALIAS`
+- `QURAN_KEY_PASSWORD`
+
+Until those exist, a run of that workflow will fail at the keystore step, which is intended: a
+release signed with the debug key cannot be installed over a previous build.
