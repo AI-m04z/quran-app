@@ -3,6 +3,7 @@ package com.aim04z.quran;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
@@ -85,8 +86,8 @@ public class RecitationTest {
         Context c = RuntimeEnvironment.getApplication();
         File a = Recitation.cacheFile(c, 2, 255);
         File b = Recitation.cacheFile(c, 114, 6);
-        assertEquals("002255.mp3", a.getName());
-        assertEquals("114006.mp3", b.getName());
+        assertEquals("Alafasy_128kbps-002255.mp3", a.getName());
+        assertEquals("Alafasy_128kbps-114006.mp3", b.getName());
         assertEquals("both live in the same cache folder", a.getParent(), b.getParent());
         assertTrue("the folder is under the app's cache", a.getPath().contains("recitation"));
     }
@@ -126,5 +127,74 @@ public class RecitationTest {
         // leaving the app stops it
         r.stop();
         assertFalse("stopped", r.isActive());
+    }
+
+    /** The next and previous ayah follow the mushaf, across a surah boundary too. */
+    @Test
+    public void nextAndPreviousAyahWalkTheMushaf() throws Exception {
+        MainActivity a = launch();
+        Data data = (Data) field(a, "data");
+        Method nb = MainActivity.class.getDeclaredMethod("neighbourAyah",
+                int.class, int.class, int.class);
+        nb.setAccessible(true);
+
+        // the last ayah of Al-Fatiha is followed by the first ayah of Al-Baqara
+        int[] next = (int[]) nb.invoke(a, 1, 7, 1);
+        assertEquals("after 1:7 comes 2:1", 2, next[0]);
+        assertEquals(1, next[1]);
+
+        // and back again
+        int[] prev = (int[]) nb.invoke(a, 2, 1, -1);
+        assertEquals("before 2:1 comes 1:7", 1, prev[0]);
+        assertEquals(7, prev[1]);
+
+        // the ends of the book have nowhere to go
+        assertNull("nothing before 1:1", nb.invoke(a, 1, 1, -1));
+        int lastSurah = data.surahs.size();
+        int lastAyah = data.surahs.get(lastSurah - 1).ayahCount;
+        assertNull("nothing after the last ayah", nb.invoke(a, lastSurah, lastAyah, 1));
+    }
+
+    /** The player walks the ayahs itself, and the bar says which one is playing. */
+    @Test
+    public void thePlayerStepsToTheNextAyah() throws Exception {
+        MainActivity a = launch();
+        Data data = (Data) field(a, "data");
+        Data.Surah s = data.surahs.get(0);
+        Data.Ayah first = s.ayahs.get(0);
+        Data.Ayah second = s.ayahs.get(1);
+        ShadowMediaPlayer.addMediaInfo(DataSource.toDataSource(Data.audioUrl(s.number, second.number)),
+                new ShadowMediaPlayer.MediaInfo(2000, 0));
+
+        call(a, "play", new Class<?>[]{Data.Surah.class, Data.Ayah.class}, s, first);
+        Recitation r = (Recitation) field(a, "recitation");
+        assertEquals(1, r.ayah());
+        r.step(1);
+        assertEquals("stepping forward moves to the next ayah", 2, r.ayah());
+        assertEquals("and it is the same surah", s.number, r.surah());
+    }
+
+    /** A chosen reciter changes both the stream and the copy kept on the device. */
+    @Test
+    public void theReciterChoiceChangesTheUrlAndTheCacheName() throws Exception {
+        android.content.Context c = RuntimeEnvironment.getApplication();
+        c.getSharedPreferences("quran", android.content.Context.MODE_PRIVATE)
+                .edit().putString("reciter", "Husary_128kbps").commit();
+        MainActivity a = launch();
+        Data data = (Data) field(a, "data");
+        Data.Surah s = data.surahs.get(0);
+        Data.Ayah ay = s.ayahs.get(0);
+        ShadowMediaPlayer.addMediaInfo(DataSource.toDataSource(Data.audioUrl(s.number, ay.number, "Husary_128kbps")),
+                new ShadowMediaPlayer.MediaInfo(2000, 0));
+
+        call(a, "play", new Class<?>[]{Data.Surah.class, Data.Ayah.class}, s, ay);
+        Recitation r = (Recitation) field(a, "recitation");
+        assertTrue("the stream is the chosen reciter's, got " + r.url(),
+                r.url().contains("Husary_128kbps"));
+        File f = Recitation.cacheFile(c, 1, 1, "Husary_128kbps");
+        assertTrue("the copy is filed under the reciter too, got " + f.getName(),
+                f.getName().startsWith("Husary_128kbps-"));
+        c.getSharedPreferences("quran", android.content.Context.MODE_PRIVATE)
+                .edit().putString("reciter", "Alafasy_128kbps").commit();
     }
 }

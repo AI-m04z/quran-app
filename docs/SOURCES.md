@@ -38,7 +38,9 @@ Checked 2026-12-11. Costs are listed as money; there is no paid source in this l
 
 - Source: https://www.hisnmuslim.com/api/ar/{chapter}.json
 - Licence: none published.
-- What it is used for: the repeat count of each dhikr, and a hash of an independent copy of the Arabic so the two editions can be compared. The text itself is deliberately not stored in this repository.
+- What it is used for: the repeat count of each dhikr, a hash of an independent copy of the Arabic so the two editions can be compared, and the published Arabic chapter titles that name the sections on screen.
+- What it is NOT used for, and why: the "why was this said" line. It was tried, on the owner's instruction, as a second source for the entries OpenDua leaves silent. For those entries its published text is the du'a itself plus a repeat note, so using it would either print the du'a twice under a "why" heading or print a repeat count as a reason. Those lines would be plausible and wrong, which is the one thing the adhkar must not be. The app shows the source's reason where OpenDua has one, and says plainly that the source gave no reason where it does not: 79 of the 232 shipped entries carry a reason.
+- For the record: no religious text in this app comes from hisnmuslim.com. The section names do, and they are a list of occasions rather than scripture; the sources screen credits them.
 
 ## 5. Prayer times
 

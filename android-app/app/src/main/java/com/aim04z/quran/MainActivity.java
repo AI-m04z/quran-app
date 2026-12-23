@@ -133,6 +133,7 @@ public class MainActivity extends Activity {
     private LinearLayout playerBar;
     private TextView playerLabel;
     private Button playerToggle;
+    private Button playerContinuous;
     /** KFGQPC HAFS Uthmanic Script, bundled unmodified under its own licence. */
     private Typeface quranFont;
     private int tab = 0;
@@ -171,8 +172,11 @@ public class MainActivity extends Activity {
         applyTheme();
         loadPlace();
         tafsir = new TafsirStore(this);
+        tafsir.ensurePack();
         recitation = new Recitation(this);
         recitation.setListener(state -> runOnUiThread(() -> updatePlayerBar()));
+        recitation.setContinuous(prefs.getBoolean("continuous", true));
+        recitation.setQueue(this::neighbourAyah);
         scale = prefs.getFloat("scale", 1f);
         try {
             quranFont = Typeface.createFromAsset(getAssets(), "fonts/uthmanic_hafs.ttf");
@@ -683,6 +687,67 @@ public class MainActivity extends Activity {
         sizeRow.addView(bigger);
         col.addView(sizeRow);
 
+        LinearLayout reciterRow = new LinearLayout(this);
+        reciterRow.setOrientation(LinearLayout.VERTICAL);
+        reciterRow.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        reciterRow.setPadding(0, dp(10), 0, 0);
+        TextView reciterTitle = new TextView(this);
+        reciterTitle.setText("القارئ");
+        reciterTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, chromeSp(14));
+        reciterTitle.setTextColor(INK);
+        reciterRow.addView(reciterTitle);
+        LinearLayout reciterButtons = new LinearLayout(this);
+        reciterButtons.setOrientation(LinearLayout.HORIZONTAL);
+        reciterButtons.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        String currentReciter = prefs.getString("reciter", "Alafasy_128kbps");
+        for (String[] r : Data.RECITERS) {
+            final String id = r[0];
+            Button b = sizeButton(r[1]);
+            boolean on = id.equals(currentReciter);
+            b.setTextColor(on ? (night ? 0xFF131110 : 0xFFFFFFFF) : ACCENT);
+            b.setBackground(rounded(on ? ACCENT : CHIP, on ? ACCENT : STROKE, 14));
+            b.setOnClickListener(v -> {
+                prefs.edit().putString("reciter", id).apply();
+                recitation.stop();
+                buildAbout();
+            });
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rlp.setMargins(dp(4), dp(6), 0, 0);
+            reciterButtons.addView(b, rlp);
+        }
+        reciterRow.addView(reciterButtons);
+        col.addView(reciterRow);
+
+        LinearLayout fillRow = new LinearLayout(this);
+        fillRow.setOrientation(LinearLayout.HORIZONTAL);
+        fillRow.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        fillRow.setGravity(Gravity.CENTER_VERTICAL);
+        fillRow.setPadding(0, dp(10), 0, 0);
+        TextView fillTitle = new TextView(this);
+        fillTitle.setText("الصفحة تملأ الشاشة");
+        fillTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, chromeSp(14));
+        fillTitle.setTextColor(INK);
+        fillRow.addView(fillTitle, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        final boolean fillOn = prefs.getBoolean("fillHeight", false);
+        for (int m = 0; m < 2; m++) {
+            final boolean on = m == 0;
+            Button b = sizeButton(on ? "مقصوصة" : "كاملة");
+            boolean chosen = on == fillOn;
+            b.setTextColor(chosen ? (night ? 0xFF131110 : 0xFFFFFFFF) : ACCENT);
+            b.setBackground(rounded(chosen ? ACCENT : CHIP, chosen ? ACCENT : STROKE, 14));
+            b.setOnClickListener(v -> {
+                prefs.edit().putBoolean("fillHeight", on).apply();
+                buildAbout();
+            });
+            LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            flp.setMargins(dp(4), 0, 0, 0);
+            fillRow.addView(b, flp);
+        }
+        col.addView(fillRow);
+
         LinearLayout themeRow = new LinearLayout(this);
         themeRow.setOrientation(LinearLayout.HORIZONTAL);
         themeRow.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
@@ -763,7 +828,27 @@ public class MainActivity extends Activity {
     }
 
     private void showPage(int p) {
-        if (imageMode) showPageImage(p); else showTextPage(p);
+        if (imageMode && plateAvailable(p)) { showPageImage(p); return; }
+        // A page whose printed plate is not in the app yet opens as text, with a plain line saying
+        // so, rather than as a blank page. Nothing is drawn to fill the gap.
+        showTextPage(p, imageMode ? MISSING_PLATE : null);
+    }
+
+    static final String MISSING_PLATE =
+            "الصفحة المطبوعة مش متاحة للتطبيق لسه · النص كامل ومظبوط، بس الوش المطبوع مش متضاف.";
+
+    /** True when this page's printed plate is actually in the app. */
+    private boolean plateAvailable(int p) {
+        String name = p < 10 ? "00" + p : (p < 100 ? "0" + p : "" + p);
+        try (InputStream in = getAssets().open("pages/" + name + ".webp")) {
+            byte[] head = new byte[12];
+            int n = in.read(head);
+            // a WebP file starts with RIFF....WEBP; a zero-byte placeholder does not
+            return n == 12 && head[0] == 'R' && head[1] == 'I' && head[2] == 'F' && head[3] == 'F'
+                    && head[8] == 'W' && head[9] == 'E' && head[10] == 'B' && head[11] == 'P';
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     /** The printed page of the Madinah Mushaf: the Complex's own artwork, nothing redrawn. */
@@ -784,6 +869,7 @@ public class MainActivity extends Activity {
         final PageView pv = new PageView(this);
         // the app's own size control applies to the plate too, from 100% up
         pv.setZoomSeed(Math.max(1f, scale));
+        pv.setFillHeight(prefs.getBoolean("fillHeight", false));
         pv.setBackgroundColor(BG);
         final FrameLayout pageHost = new FrameLayout(this);
         pageHost.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
@@ -1167,7 +1253,9 @@ public class MainActivity extends Activity {
         return new String(out.toByteArray(), "UTF-8");
     }
 
-    private void showTextPage(int p) {
+    private void showTextPage(int p) { showTextPage(p, null); }
+
+    private void showTextPage(int p, String notice) {
         if (data == null) return;
         final int total = data.pageStart.length;
         page = Math.max(1, Math.min(total, p));
@@ -1195,6 +1283,14 @@ public class MainActivity extends Activity {
         Button plate = navButton("مصحف");
         plate.setOnClickListener(v -> { imageMode = true; showPage(page); });
         top.addView(plate);
+        if (notice != null) {
+            TextView note = new TextView(this);
+            note.setText(notice);
+            note.setTextSize(TypedValue.COMPLEX_UNIT_SP, chromeSp(12));
+            note.setTextColor(GOLD);
+            note.setPadding(dp(2), dp(8), dp(2), 0);
+            box.addView(note, 0);
+        }
         Button info = navButton("؟");
         info.setOnClickListener(v -> status.setText(PAGE_NOTE));
         top.addView(info);
@@ -1460,7 +1556,16 @@ public class MainActivity extends Activity {
         body.setOrientation(LinearLayout.VERTICAL);
         body.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
 
-        if (!tafsir.ready()) {
+        if (!tafsir.ready() && tafsir.bundled()) {
+            // the pack is inside the app; it only has to be unpacked, which takes a moment
+            TextView t = new TextView(this);
+            t.setText("التفسير بيتجهز على الجهاز… ثانية واحدة.");
+            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, chromeSp(13));
+            t.setTextColor(MUTED);
+            body.addView(t);
+            final int surah0 = surah, ayah0 = ayah, word0 = wordNo;
+            body.postDelayed(() -> showAyahPanel(surah0, ayah0, word0), 700);
+        } else if (!tafsir.ready()) {
             TextView t = new TextView(this);
             t.setText("التفسير ومعاني الكلمات بيتنزّلوا مرة واحدة (حوالي ٥ ميجا) وبيفضلوا على الجهاز.");
             t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
@@ -1537,6 +1642,15 @@ public class MainActivity extends Activity {
         updatePlayerBar();
     }
 
+    /** The ayah one step away in mushaf order, or null at the ends of the book. */
+    private int[] neighbourAyah(int surah, int ayah, int step) {
+        if (data == null || surah < 1 || surah > data.surahs.size()) return null;
+        int global = data.surahs.get(surah - 1).firstGlobal + ayah - 1 + step;
+        if (global < 1 || global > data.flat.size()) return null;
+        Data.Ayah a = data.flat.get(global - 1);
+        return new int[]{a.surah, a.number};
+    }
+
     /** Shows what is playing and gives it a pause and a stop, on the reading screen itself. */
     private void updatePlayerBar() {
         if (playerBar == null) return;
@@ -1546,6 +1660,11 @@ public class MainActivity extends Activity {
         playerLabel.setText("سورة " + arabicNumber(recitation.surah()) + " · آية "
                 + arabicNumber(recitation.ayah()));
         playerToggle.setText(recitation.isPlaying() ? "إيقاف مؤقت" : "تشغيل");
+        if (playerContinuous != null) {
+            boolean on = recitation.isContinuous();
+            playerContinuous.setText(on ? "متواصل" : "آية بس");
+            playerContinuous.setTextColor(on ? ACCENT : MUTED);
+        }
     }
 
     /** The bar itself, built once per reading screen. */
@@ -1564,9 +1683,31 @@ public class MainActivity extends Activity {
         bar.addView(playerLabel, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
+        Button before = navButton("قبلها");
+        before.setOnClickListener(v -> { recitation.step(-1); updatePlayerBar(); });
+        bar.addView(before);
+        Button after = navButton("بعدها");
+        after.setOnClickListener(v -> { recitation.step(1); updatePlayerBar(); });
+        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        alp.leftMargin = dp(6);
+        bar.addView(after, alp);
+
         playerToggle = navButton("إيقاف مؤقت");
         playerToggle.setOnClickListener(v -> { recitation.toggle(); updatePlayerBar(); });
         bar.addView(playerToggle);
+
+        final Button cont = navButton("متواصل");
+        cont.setOnClickListener(v -> {
+            recitation.setContinuous(!recitation.isContinuous());
+            prefs.edit().putBoolean("continuous", recitation.isContinuous()).apply();
+            updatePlayerBar();
+        });
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        clp.leftMargin = dp(6);
+        bar.addView(cont, clp);
+        playerContinuous = cont;
 
         Button stop = navButton("إيقاف");
         stop.setOnClickListener(v -> { recitation.stop(); updatePlayerBar(); });
@@ -1669,7 +1810,7 @@ public class MainActivity extends Activity {
             // "ده اتقال ليه؟" answered from the source itself, or said plainly when it is silent.
             TextView why = new TextView(this);
             why.setText(k.reason != null && !k.reason.isEmpty()
-                    ? "ده اتقال ليه؟ · من المصدر: " + k.reason
+                    ? "ده اتقال ليه؟ · " + k.reason + "\n(المصدر: " + k.reasonSource + ")"
                     : "ده اتقال ليه؟ · المصدر ماذكرش سبب");
             why.setTextSize(TypedValue.COMPLEX_UNIT_SP, chromeSp(12));
             why.setTextColor(MUTED);

@@ -80,6 +80,12 @@ public class PageView extends View {
     private final Paint hiLine = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     private float fit = 1f;      // scale that fits the page width
+    /**
+     * Off by default: the whole page, nothing cropped. On, the page covers the screen and the
+     * outer part of it sits past the edges, where the reader can pan to it. A mushaf page is wider
+     * than a phone, so filling the height always costs the sides, which is why it is a choice.
+     */
+    private boolean fillHeight = false;
     private float zoom = 1f;     // user zoom on top of fit
     private float dx = 0f, dy = 0f;
     private int highlighted = -1;
@@ -270,6 +276,7 @@ public class PageView extends View {
         }
         // The reader's zoom and pan stay: a reader who zoomed in to follow a line does not want to
         // zoom again on the next page. They are only brought back inside the new page's edges.
+        recomputeFit();
         clampPan();
         clearPaging();
         requestLayout();
@@ -439,10 +446,24 @@ public class PageView extends View {
     @Override
     protected void onSizeChanged(int w, int h, int ow, int oh) {
         super.onSizeChanged(w, h, ow, oh);
-        if (page != null) {
-            fit = (float) w / page.getWidth();
-            clampPan();
-        }
+        recomputeFit();
+    }
+
+    /** Sets whether the page covers the screen or is shown whole. */
+    public void setFillHeight(boolean on) {
+        fillHeight = on;
+        recomputeFit();
+    }
+
+    public boolean fillsHeight() { return fillHeight; }
+
+    private void recomputeFit() {
+        if (page == null || getWidth() == 0) return;
+        float byWidth = (float) getWidth() / page.getWidth();
+        float byHeight = (float) getHeight() / page.getHeight();
+        fit = fillHeight ? Math.max(byWidth, byHeight) : byWidth;
+        clampPan();
+        invalidate();
     }
 
     @Override

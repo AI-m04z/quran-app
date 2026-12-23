@@ -133,6 +133,15 @@ public class ApprovalShotsTest {
     }
 
     @Test
+    public void aPageWithoutAPlateAndTheSettingsScreen() throws Exception {
+        MainActivity a = launch(1f);
+        call(a, "showPage", new Class<?>[]{int.class}, 345);
+        shot(a, "A11-missing-plate-text");
+        call(a, "buildAbout", new Class<?>[0]);
+        shot(a, "A12-settings");
+    }
+
+    @Test
     public void theSmallestReadingSizeIsStillLegible() throws Exception {
         MainActivity a = launch(0.85f);
         shot(a, "A8-smallest-size-mushaf");

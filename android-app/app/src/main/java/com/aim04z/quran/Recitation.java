@@ -21,6 +21,12 @@ import java.util.Locale;
  */
 public class Recitation {
 
+    /** Where the next or previous ayah is, asked of the reader's own mushaf order. */
+    public interface Queue {
+        /** step +1 for the next ayah, -1 for the previous; null at the ends. */
+        int[] next(int surah, int ayah, int step);
+    }
+
     public interface Listener {
         /** loading, playing, paused, ended, error, stopped */
         void onState(String state);
@@ -34,19 +40,46 @@ public class Recitation {
     private int surah, ayah;
     private String url;
     private Listener listener;
+    private Queue queue;
+    private boolean continuous;
 
     public Recitation(Context c) {
         ctx = c;
         audio = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
     }
 
+    /** The reciter the reader picked, kept in the same settings file as everything else. */
+    private String reciter() {
+        return ctx.getSharedPreferences("quran", Context.MODE_PRIVATE)
+                .getString("reciter", "Alafasy_128kbps");
+    }
+
     public void setListener(Listener l) { listener = l; }
+
+    public void setQueue(Queue q) { queue = q; }
+
+    /** True when finishing an ayah carries on to the next one. */
+    public void setContinuous(boolean on) { continuous = on; }
+
+    public boolean isContinuous() { return continuous; }
+
+    /** Moves to the neighbouring ayah, if there is one. */
+    public void step(int dir) {
+        if (queue == null) return;
+        int[] n = queue.next(surah, ayah, dir);
+        if (n != null) play(n[0], n[1]);
+    }
 
     /** Where the copy of one ayah lives once it has been played. */
     public static File cacheFile(Context c, int surah, int ayah) {
+        return cacheFile(c, surah, ayah, "Alafasy_128kbps");
+    }
+
+    /** One file per reciter and ayah: the same ayah from two reciters is two recordings. */
+    public static File cacheFile(Context c, int surah, int ayah, String reciter) {
         File dir = new File(c.getCacheDir(), "recitation");
         if (!dir.isDirectory()) dir.mkdirs();
-        return new File(dir, String.format(Locale.US, "%03d%03d.mp3", surah, ayah));
+        return new File(dir, String.format(Locale.US, "%s-%03d%03d.mp3", reciter, surah, ayah));
     }
 
     public boolean isActive() { return player != null; }
@@ -62,7 +95,7 @@ public class Recitation {
         stop();
         this.surah = surah;
         this.ayah = ayah;
-        this.url = Data.audioUrl(surah, ayah);
+        this.url = Data.audioUrl(surah, ayah, reciter());
         if (!requestFocus()) { fire("error"); return; }
         try {
             player = new MediaPlayer();
@@ -78,6 +111,10 @@ public class Recitation {
             player.setOnCompletionListener(mp -> {
                 playing = false;
                 paused = false;
+                if (continuous && queue != null) {
+                    int[] n = queue.next(surah, ayah, 1);
+                    if (n != null) { play(n[0], n[1]); return; }
+                }
                 fire("ended");
                 stop();
             });
@@ -86,7 +123,7 @@ public class Recitation {
                 stop();
                 return true;
             });
-            File cached = cacheFile(ctx, surah, ayah);
+            File cached = cacheFile(ctx, surah, ayah, reciter());
             if (cached.isFile() && cached.length() > 1024) {
                 player.setDataSource(cached.getPath());
             } else {

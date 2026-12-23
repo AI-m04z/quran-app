@@ -23,6 +23,9 @@ public class TafsirStore {
     /** Where the pack is published. Filled in when the pack is hosted. */
     public static final String PACK_URL =
             "https://github.com/AI-m04z/quran-app/releases/download/tafsir-pack/tafsir-pack.db.gz";
+    /** The pack that ships inside the app, plain or gzipped, whichever the build produced. */
+    public static final String BUNDLED = "tafsir-pack.db";
+    public static final String BUNDLED_GZ = "tafsir-pack.db.gz";
     public static final String CREDIT = "التفسير: مركز تفسير للدراسات القرآنية · tafsir.net · CC BY 4.0";
 
     private final Context ctx;
@@ -33,6 +36,53 @@ public class TafsirStore {
     public File packFile() { return new File(ctx.getFilesDir(), "tafsir-pack.db"); }
 
     public boolean ready() { return packFile().isFile() && packFile().length() > 1000000; }
+
+    /** True when the pack came with the app, so no network is needed to get it. */
+    public boolean bundled() {
+        return assetExists(BUNDLED) || assetExists(BUNDLED_GZ);
+    }
+
+    private boolean assetExists(String name) {
+        try (InputStream in = ctx.getAssets().open(name)) {
+            return in != null;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /**
+     * Unpacks the copy that ships inside the app, once. The pack is gzipped in assets to keep the
+     * download small; it is written out to the app's files directory the first time the app runs.
+     */
+    public void ensurePack() {
+        if (ready() || !bundled()) return;
+        new Thread(() -> {
+            File tmp = new File(ctx.getFilesDir(), "tafsir-pack.db.part");
+            try (InputStream raw = ctx.getAssets().open(assetExists(BUNDLED) ? BUNDLED : BUNDLED_GZ);
+                 java.io.BufferedInputStream buf = new java.io.BufferedInputStream(raw, 65536)) {
+                buf.mark(2);
+                int b0 = buf.read(), b1 = buf.read();
+                buf.reset();
+                // the build may ship the database plain or gzipped; both are handled here
+                InputStream in = (b0 == 0x1f && b1 == 0x8b)
+                        ? new GZIPInputStream(buf, 65536) : buf;
+                try (FileOutputStream out = new FileOutputStream(tmp)) {
+                    byte[] chunk = new byte[65536];
+                    int n;
+                    while ((n = in.read(chunk)) > 0) out.write(chunk, 0, n);
+                }
+                if (tmp.length() > 1000000) {
+                    File dest = packFile();
+                    if (dest.exists()) dest.delete();
+                    if (!tmp.renameTo(dest)) tmp.delete();
+                } else {
+                    tmp.delete();
+                }
+            } catch (Exception e) {
+                if (tmp.isFile()) tmp.delete();
+            }
+        }).start();
+    }
 
     public interface Progress { void onDone(boolean ok, String message); }
 

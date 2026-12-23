@@ -1,6 +1,7 @@
 package com.aim04z.quran;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import android.graphics.Bitmap;
@@ -110,5 +111,82 @@ public class CorrectnessTest {
                 box.getClass().getField("bounds").get(box);
         assertEquals("the band spans the whole width", 1080f, bounds.right, 1f);
         assertEquals("and half the height of this plate", 892f, bounds.bottom, 1f);
+    }
+
+    /** A page whose printed plate is missing opens as text with a plain line, never blank. */
+    @Test
+    public void aPageWithoutItsPlateOpensAsTextAndSaysSo() throws Exception {
+        MainActivity a = org.robolectric.Robolectric.buildActivity(MainActivity.class).setup().get();
+        for (int i = 0; i < 100; i++) {
+            Thread.sleep(50);
+            org.robolectric.shadows.ShadowLooper.idleMainLooper();
+            java.lang.reflect.Field f = MainActivity.class.getDeclaredField("data");
+            f.setAccessible(true);
+            if (f.get(a) != null) break;
+        }
+        org.robolectric.shadows.ShadowLooper.idleMainLooper();
+        java.lang.reflect.Method show = MainActivity.class.getDeclaredMethod("showPage", int.class);
+        show.setAccessible(true);
+        show.invoke(a, 345);
+        org.robolectric.shadows.ShadowLooper.idleMainLooper();
+
+        java.lang.reflect.Field pf = MainActivity.class.getDeclaredField("page");
+        pf.setAccessible(true);
+        assertEquals("the page he asked for is the page he is on", 345, pf.getInt(a));
+
+        android.view.View root = a.getWindow().getDecorView();
+        assertTrue("the page opens as text with a line saying the plate is missing",
+                hasText(root, MainActivity.MISSING_PLATE));
+    }
+
+    private boolean hasText(View v, String text) {
+        if (v instanceof android.widget.TextView) {
+            CharSequence t = ((android.widget.TextView) v).getText();
+            if (t != null && t.toString().contains(text)) return true;
+        }
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                if (hasText(g.getChildAt(i), text)) return true;
+            }
+        }
+        return false;
+    }
+
+    /** The page covers the screen only when the reader turns that on, and then the sides are cut. */
+    @Test
+    public void thePageFillsTheScreenOnlyWhenAsked() throws Exception {
+        PageView v = new PageView(RuntimeEnvironment.getApplication());
+        Bitmap bmp = Bitmap.createBitmap(1080, 1780, Bitmap.Config.ARGB_8888);
+        v.setPage(bmp, new ArrayList<float[]>(), new int[0], new int[0],
+                0f, 0f, 1080f, 1780f, 0f, 0f, 0f, 0f, 0f);
+        v.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(2340, View.MeasureSpec.EXACTLY));
+        v.layout(0, 0, 1080, 2340);
+
+        java.lang.reflect.Field ff = PageView.class.getDeclaredField("fit");
+        ff.setAccessible(true);
+        float whole = ff.getFloat(v);
+        assertEquals("shown whole: the page fits the width", 1.0f, whole, 0.01f);
+
+        v.setFillHeight(true);
+        float filled = ff.getFloat(v);
+        assertEquals("filling the screen: the page scales to the height", 2340f / 1780f, filled, 0.01f);
+        assertTrue("which is larger than the width fit", filled > whole);
+        assertTrue("and it is the reader's choice, kept as a switch", v.fillsHeight());
+    }
+
+    /** The tafsir ships with the app: it is unpacked, not downloaded. */
+    @Test
+    public void theTafsirPackIsAlreadyInTheApp() throws Exception {
+        MainActivity a = org.robolectric.Robolectric.buildActivity(MainActivity.class).setup().get();
+        TafsirStore t = new TafsirStore(a);
+        assertTrue("the pack is bundled in the app's assets", t.bundled());
+        t.ensurePack();
+        for (int i = 0; i < 100 && !t.ready(); i++) Thread.sleep(50);
+        assertTrue("and it unpacks onto the device without a network", t.ready());
+        String text = t.tafsir(1, 1);
+        assertNotNull("the unpacked pack answers a lookup", text);
+        assertTrue("with real text, not an empty string", text.trim().length() > 20);
     }
 }

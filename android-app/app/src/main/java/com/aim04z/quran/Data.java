@@ -34,7 +34,7 @@ public class Data {
     public static class Dhikr {
         public int hisn;
         public int chapter;
-        public String chapterTitle, chapterAr, title, arabic, reason, reference, repeatText, gradingNote;
+        public String chapterTitle, chapterAr, title, arabic, reason, reasonSource, reference, repeatText, gradingNote;
     }
 
     public static class Occ {
@@ -137,7 +137,13 @@ public class Data {
             }
             k.title = o.optString("title");
             if (arSections != null) k.chapterAr = arSections.optString(String.valueOf(k.chapter), "");
-            if (arReasons != null) k.reason = arReasons.optString(String.valueOf(k.hisn), "");
+            if (arReasons != null) {
+                JSONObject r = arReasons.optJSONObject(String.valueOf(k.hisn));
+                if (r != null) {
+                    k.reason = r.optString("text", "");
+                    k.reasonSource = r.optString("source", "");
+                }
+            }
             StringBuilder sb = new StringBuilder();
             JSONArray rec = o.optJSONArray("recitation");
             if (rec != null) {
@@ -222,9 +228,23 @@ public class Data {
         return n;
     }
 
+    /** The reciters the app offers, as everyayah.com names their folders. All checked live. */
+    public static final String[][] RECITERS = {
+            {"Alafasy_128kbps", "مشاري العفاسي"},
+            {"Abdul_Basit_Murattal_192kbps", "عبد الباسط عبد الصمد"},
+            {"Husary_128kbps", "محمود خليل الحصري"},
+            {"Minshawy_Murattal_128kbps", "محمد صديق المنشاوي"},
+            {"Husary_Mujawwad_64kbps", "الحصري مجود"},
+    };
+
     /** Audio URL for one ayah, built from the pattern everyayah.com serves and the manifest records. */
     public static String audioUrl(int surah, int ayah) {
+        return audioUrl(surah, ayah, "Alafasy_128kbps");
+    }
+
+    public static String audioUrl(int surah, int ayah, String reciter) {
+        if (reciter == null || reciter.isEmpty()) reciter = "Alafasy_128kbps";
         return String.format(java.util.Locale.US,
-                "https://everyayah.com/data/Alafasy_128kbps/%03d%03d.mp3", surah, ayah);
+                "https://everyayah.com/data/%s/%03d%03d.mp3", reciter, surah, ayah);
     }
 }
