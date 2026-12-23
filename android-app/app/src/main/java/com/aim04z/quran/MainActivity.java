@@ -685,7 +685,8 @@ public class MainActivity extends Activity {
         sizeRow.addView(smaller);
         sizeRow.addView(sizeValue);
         sizeRow.addView(bigger);
-        col.addView(sizeRow);
+        col.addView(sizeRow, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         LinearLayout reciterRow = new LinearLayout(this);
         reciterRow.setOrientation(LinearLayout.VERTICAL);
@@ -716,8 +717,14 @@ public class MainActivity extends Activity {
             rlp.setMargins(dp(4), dp(6), 0, 0);
             reciterButtons.addView(b, rlp);
         }
-        reciterRow.addView(reciterButtons);
-        col.addView(reciterRow);
+        // Five reciters do not fit across a phone, and a row that clips its last buttons is a row
+        // that cannot be used. They scroll sideways instead.
+        HorizontalScrollView reciterScroll = new HorizontalScrollView(this);
+        reciterScroll.setHorizontalScrollBarEnabled(false);
+        reciterScroll.addView(reciterButtons);
+        reciterRow.addView(reciterScroll);
+        col.addView(reciterRow, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         LinearLayout fillRow = new LinearLayout(this);
         fillRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -778,7 +785,8 @@ public class MainActivity extends Activity {
             lp.setMargins(dp(4), 0, 0, 0);
             themeRow.addView(b, lp);
         }
-        col.addView(themeRow);
+        col.addView(themeRow, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         TextView h = new TextView(this);
         h.setText("المصادر والتراخيص");
@@ -2396,11 +2404,7 @@ public class MainActivity extends Activity {
         String today = String.format(java.util.Locale.US, "%04d-%02d-%02d",
                 now.get(Calendar.YEAR), now.get(Calendar.MONTH) + 1, now.get(Calendar.DAY_OF_MONTH));
 
-        List<Data.Occ> upcoming = new ArrayList<>();
-        for (Data.Occ o : data.occurrences) {
-            if (o.date.compareTo(today) >= 0) upcoming.add(o);
-        }
-        upcoming.sort((a, b) -> a.date.compareTo(b.date));
+        List<Data.Occ> upcoming = upcoming(data.occurrences, today);
 
         ScrollView sv = new ScrollView(this);
         LinearLayout col = new LinearLayout(this);
@@ -2449,6 +2453,19 @@ public class MainActivity extends Activity {
         }
         sv.addView(col);
         setContent(sv);
+    }
+
+    /**
+     * The occasions still ahead on a given day, soonest first. Pure, so the occasions screen can be
+     * checked for two different days without moving the clock.
+     */
+    static List<Data.Occ> upcoming(List<Data.Occ> all, String today) {
+        List<Data.Occ> out = new ArrayList<>();
+        for (Data.Occ o : all) {
+            if (o.date != null && o.date.compareTo(today) >= 0) out.add(o);
+        }
+        out.sort((a, b) -> a.date.compareTo(b.date));
+        return out;
     }
 
     // ---------- building blocks ----------
