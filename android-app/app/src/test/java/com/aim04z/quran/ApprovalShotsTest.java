@@ -120,6 +120,19 @@ public class ApprovalShotsTest {
     }
 
     @Test
+    public void theRecitationBarWhileReading() throws Exception {
+        MainActivity a = launch(1f);
+        Data data = (Data) field(a, "data");
+        Data.Surah s = data.surahs.get(1);
+        Data.Ayah ay = s.ayahs.get(19);
+        org.robolectric.shadows.ShadowMediaPlayer.addMediaInfo(
+                org.robolectric.shadows.util.DataSource.toDataSource(Data.audioUrl(s.number, ay.number)),
+                new org.robolectric.shadows.ShadowMediaPlayer.MediaInfo(2000, 0));
+        call(a, "play", new Class<?>[]{Data.Surah.class, Data.Ayah.class}, s, ay);
+        shot(a, "A10-player-bar");
+    }
+
+    @Test
     public void theSmallestReadingSizeIsStillLegible() throws Exception {
         MainActivity a = launch(0.85f);
         shot(a, "A8-smallest-size-mushaf");

@@ -127,6 +127,12 @@ public class MainActivity extends Activity {
     private TextView scaleLabel;
     private final Button[] tabs = new Button[4];
     private MediaPlayer player;
+    /** The recitation, with its own controls, audio focus and a copy of each ayah on the device. */
+    private Recitation recitation;
+    /** The bar that shows what is playing, with pause and stop. */
+    private LinearLayout playerBar;
+    private TextView playerLabel;
+    private Button playerToggle;
     /** KFGQPC HAFS Uthmanic Script, bundled unmodified under its own licence. */
     private Typeface quranFont;
     private int tab = 0;
@@ -165,6 +171,8 @@ public class MainActivity extends Activity {
         applyTheme();
         loadPlace();
         tafsir = new TafsirStore(this);
+        recitation = new Recitation(this);
+        recitation.setListener(state -> runOnUiThread(() -> updatePlayerBar()));
         scale = prefs.getFloat("scale", 1f);
         try {
             quranFont = Typeface.createFromAsset(getAssets(), "fonts/uthmanic_hafs.ttf");
@@ -839,8 +847,12 @@ public class MainActivity extends Activity {
 
         frame.addView(top, 0, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        playerBar = (LinearLayout) playerBarView();
+        frame.addView(playerBar, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         frame.addView(bottom, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        updatePlayerBar();
 
         topBarRef = top;
         bottomBarRef = bottom;
@@ -1488,31 +1500,53 @@ public class MainActivity extends Activity {
     }
 
     private void play(final Data.Surah s, final Data.Ayah a) {
-        stopAudio();
-        status.setText("بيتشغل: " + s.ar + " · آية " + a.number);
-        try {
-            player = new MediaPlayer();
-            player.setAudioAttributes(new AudioAttributes.Builder()
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                    .setUsage(AudioAttributes.USAGE_MEDIA).build());
-            player.setOnPreparedListener(MediaPlayer::start);
-            player.setOnCompletionListener(mp -> status.setText("خلصت الآية · اضغط آية تانية"));
-            player.setOnErrorListener((mp, what, extra) -> {
-                status.setText("مش قادر أشغّل الصوت · اتأكد من الإنترنت");
-                return true;
-            });
-            player.setDataSource(Data.audioUrl(s.number, a.number));
-            player.prepareAsync();
-        } catch (Exception ex) {
-            status.setText("مش قادر أشغّل الصوت · اتأكد من الإنترنت");
-        }
+        recitation.play(s.number, a.number);
+        updatePlayerBar();
+    }
+
+    /** Shows what is playing and gives it a pause and a stop, on the reading screen itself. */
+    private void updatePlayerBar() {
+        if (playerBar == null) return;
+        boolean active = recitation.isActive() || recitation.isPaused();
+        playerBar.setVisibility(active ? View.VISIBLE : View.GONE);
+        if (!active) return;
+        playerLabel.setText("سورة " + arabicNumber(recitation.surah()) + " · آية "
+                + arabicNumber(recitation.ayah()));
+        playerToggle.setText(recitation.isPlaying() ? "إيقاف مؤقت" : "تشغيل");
+    }
+
+    /** The bar itself, built once per reading screen. */
+    private View playerBarView() {
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setBackgroundColor(CHIP);
+        bar.setPadding(dp(10), dp(4), dp(10), dp(4));
+        bar.setVisibility(View.GONE);
+
+        playerLabel = new TextView(this);
+        playerLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, chromeSp(13));
+        playerLabel.setTextColor(INK);
+        bar.addView(playerLabel, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        playerToggle = navButton("إيقاف مؤقت");
+        playerToggle.setOnClickListener(v -> { recitation.toggle(); updatePlayerBar(); });
+        bar.addView(playerToggle);
+
+        Button stop = navButton("إيقاف");
+        stop.setOnClickListener(v -> { recitation.stop(); updatePlayerBar(); });
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        slp.leftMargin = dp(6);
+        bar.addView(stop, slp);
+        return bar;
     }
 
     private void stopAudio() {
-        if (player != null) {
-            try { player.release(); } catch (Exception ignored) { }
-            player = null;
-        }
+        if (recitation != null) recitation.stop();
+        updatePlayerBar();
     }
 
     // ---------- adhkar ----------
@@ -2423,6 +2457,13 @@ public class MainActivity extends Activity {
         stopCompass();
         stopTicking();
         super.onPause();
+    }
+
+    /** Leaving the app stops the recitation: it is reading, not a background player. */
+    @Override
+    protected void onStop() {
+        stopAudio();
+        super.onStop();
     }
 
     protected void onDestroy() {
