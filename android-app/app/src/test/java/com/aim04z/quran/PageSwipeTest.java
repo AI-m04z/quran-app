@@ -142,6 +142,19 @@ public class PageSwipeTest {
         layout(a);
         View page = find(a.getWindow().getDecorView(), PageView.class);
         assertNotNull("no page view", page);
+        // the page either side is decoded off the drawing thread, so wait for it the way a reader
+        // waits: a moment, not a frame
+        java.util.Map<?, ?> ready = (java.util.Map<?, ?>) field(a, "neighbourPages");
+        for (int i = 0; i < 60; i++) {
+            synchronized (ready) {
+                if (ready.containsKey(6)) break;
+            }
+            Thread.sleep(50);
+            ShadowLooper.idleMainLooper();
+        }
+        synchronized (ready) {
+            assertTrue("the next page is prepared before the swipe", ready.containsKey(6));
+        }
         drag(page, 200f, 900f, 900f);
         // the swipe animates: finish it the way the frame callback would
         PageView pv = (PageView) page;

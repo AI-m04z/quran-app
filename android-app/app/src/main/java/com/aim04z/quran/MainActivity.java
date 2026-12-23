@@ -308,6 +308,7 @@ public class MainActivity extends Activity {
      * around the plate, and nothing is inverted, tinted or recoloured.
      */
     private void applyTheme() {
+        clearNeighbourPages();
         String mode = prefs.getString("theme", "auto");
         if ("night".equals(mode)) night = true;
         else if ("day".equals(mode)) night = false;
@@ -874,6 +875,8 @@ public class MainActivity extends Activity {
         });
 
         loadPageImage(pv);
+        decodeInBackground(page - 1);
+        decodeInBackground(page + 1);
         setContent(frame);
         showBars(!barsHidden);
     }
@@ -1036,22 +1039,52 @@ public class MainActivity extends Activity {
         return t;
     }
 
-    /** The page next to this one, kept for the length of a swipe so it can follow the finger. */
-    private Bitmap neighbourCache;
-    private int neighbourPage = 0;
+    /**
+     * The pages either side of this one, decoded away from the drawing thread so the first frame
+     * of a swipe is not a stall. Two at most: the page before and the page after.
+     */
+    private final java.util.Map<Integer, Bitmap> neighbourPages = new java.util.HashMap<>();
+    private final java.util.Set<Integer> decoding = new java.util.HashSet<>();
 
     private Bitmap neighbourPageBitmap(int p) {
         if (data == null) return null;
         int total = data.pageStart.length;
         if (p < 1 || p > total) return null;
-        if (neighbourCache != null && neighbourPage == p) return neighbourCache;
-        Bitmap b = pageBitmap(p);
-        if (b != null && night) b = NightPlate.apply(b);
-        if (b != null) {
-            neighbourCache = b;
-            neighbourPage = p;
+        synchronized (neighbourPages) {
+            Bitmap ready = neighbourPages.get(p);
+            if (ready != null) return ready;
         }
-        return b;
+        // not ready yet: ask for it and let the swipe resist until it is
+        decodeInBackground(p);
+        return null;
+    }
+
+    /** Decodes a page off the drawing thread and keeps it ready for the next swipe. */
+    private void decodeInBackground(final int p) {
+        if (data == null || p < 1 || p > data.pageStart.length) return;
+        synchronized (neighbourPages) {
+            if (neighbourPages.containsKey(p) || decoding.contains(p)) return;
+            decoding.add(p);
+        }
+        final boolean dark = night;
+        new Thread(() -> {
+            Bitmap b = pageBitmap(p);
+            if (b != null && dark) b = NightPlate.apply(b);
+            synchronized (neighbourPages) {
+                decoding.remove(p);
+                if (b == null) return;
+                neighbourPages.put(p, b);
+                while (neighbourPages.size() > 2) {
+                    Integer any = neighbourPages.keySet().iterator().next();
+                    neighbourPages.remove(any);
+                }
+            }
+        }).start();
+    }
+
+    /** Drops the prepared pages, because day and night plates are not interchangeable. */
+    private void clearNeighbourPages() {
+        synchronized (neighbourPages) { neighbourPages.clear(); }
     }
 
     /** One page as a bitmap, without touching the view: the printed plate, exactly as shipped. */
