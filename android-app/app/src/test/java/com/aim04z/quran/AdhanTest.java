@@ -99,14 +99,18 @@ public class AdhanTest {
         setPlace();
         AdhanPrefs.setReminder(app(), 15);
         AlarmManager am = (AlarmManager) app().getSystemService(Context.ALARM_SERVICE);
+        AdhanSounds.setIqamaDelay(app(), 10);
         long at = AdhanSchedule.scheduleNext(app());
         List<ShadowAlarmManager.ScheduledAlarm> alarms = Shadows.shadowOf(am).getScheduledAlarms();
-        assertEquals("the adhan and its reminder", 2, alarms.size());
-        long reminder = Math.min(alarms.get(0).triggerAtTime, alarms.get(1).triggerAtTime);
-        long adhan = Math.max(alarms.get(0).triggerAtTime, alarms.get(1).triggerAtTime);
-        assertEquals(at, adhan);
-        assertEquals("the reminder is fifteen minutes early", 15 * 60000L, adhan - reminder);
+        // the adhan, its reminder fifteen minutes before it, and the iqama ten minutes after
+        assertEquals("the adhan, its reminder and the iqama", 3, alarms.size());
+        java.util.Set<Long> times = new java.util.HashSet<>();
+        for (ShadowAlarmManager.ScheduledAlarm a : alarms) times.add(a.triggerAtTime);
+        assertTrue("the adhan is at its own time", times.contains(at));
+        assertTrue("the reminder is fifteen minutes early", times.contains(at - 15 * 60000L));
+        assertTrue("the iqama is ten minutes after", times.contains(at + 10 * 60000L));
         AdhanPrefs.setReminder(app(), 0);
+        AdhanSounds.setIqamaDelay(app(), 10);
     }
 
     @Test
