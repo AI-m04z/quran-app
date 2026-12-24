@@ -243,16 +243,58 @@ public class Data {
                 if (!k.arabicEvening.isEmpty()) evening.add(k.withArabic(k.arabicEvening));
             }
         }
-        // The book publishes morning and evening as one chapter, and the source gives the evening
-        // wording only inside a bracket on some entries ("وإذا أمسى قال: ..."), not as a separate
-        // text for each one. So the two are shown as the one set the book has, at the top of the
-        // list, rather than as a split that would repeat the morning wording as if it were the
-        // evening one.
-        if (!byChapter.isEmpty() && byChapter.containsKey(27)) {
+        // The book publishes morning and evening as one chapter. Where the evening wording really
+        // differs, the published text carries it inside a bracket that begins «وإذا أمسى قال», and
+        // scripts/build_adhkar_evening.py extracts those sentences verbatim into
+        // assets/adhkar-evening.json. Only entries with such a wording get a place in both lists;
+        // the rest are said the same morning and evening, so they appear once, under a label that
+        // says so. Nothing is duplicated and no evening wording is written by hand.
+        Map<Integer, String> eveningText = new java.util.HashMap<>();
+        try {
+            JSONObject ev = new JSONObject(read(c, "adhkar-evening.json"));
+            JSONObject e = ev.optJSONObject("entries");
+            if (e != null) {
+                java.util.Iterator<String> it = e.keys();
+                while (it.hasNext()) {
+                    String key = it.next();
+                    JSONArray parts = e.optJSONArray(key);
+                    StringBuilder b = new StringBuilder();
+                    for (int i = 0; parts != null && i < parts.length(); i++) {
+                        if (b.length() > 0) b.append("\n\n");
+                        b.append(parts.optString(i));
+                    }
+                    if (b.length() > 0) eveningText.put(Integer.parseInt(key), b.toString());
+                }
+            }
+        } catch (Exception ignored) { }
+        List<Dhikr> splitMorning = new ArrayList<>(), splitEvening = new ArrayList<>(), both = new ArrayList<>();
+        if (byChapter.containsKey(27)) {
+            for (Dhikr k : byChapter.get(27)) {
+                String eve = eveningText.get(k.hisn);
+                if (eve != null) {
+                    splitMorning.add(k);
+                    splitEvening.add(k.withArabic(eve));
+                } else {
+                    both.add(k);
+                }
+            }
+        }
+        if (!splitMorning.isEmpty()) {
             AdhkarGroup g = new AdhkarGroup();
             g.heading = "أذكار الصباح والمساء";
-            g.title = "أذكار الصباح والمساء";
-            g.entries = byChapter.get(27);
+            g.title = "أذكار الصباح";
+            g.entries = splitMorning;
+            d.adhkarGroups.add(g);
+            g = new AdhkarGroup();
+            g.title = "أذكار المساء";
+            g.entries = splitEvening;
+            d.adhkarGroups.add(g);
+        }
+        if (!both.isEmpty()) {
+            AdhkarGroup g = new AdhkarGroup();
+            g.heading = splitMorning.isEmpty() ? "أذكار الصباح والمساء" : "تقال في الصباح والمساء";
+            g.title = splitMorning.isEmpty() ? "أذكار الصباح والمساء" : "أذكار تقال في الصباح والمساء";
+            g.entries = both;
             d.adhkarGroups.add(g);
         }
         // Which chapters are a du'a for someone else, and which are a du'a for oneself: read off

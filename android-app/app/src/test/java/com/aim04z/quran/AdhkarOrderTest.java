@@ -22,6 +22,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -78,26 +79,49 @@ public class AdhkarOrderTest {
     }
 
     @Test
-    public void theMorningAndEveningChapterComesFirstAsTheBookHasIt() throws Exception {
+    public void theMorningAndEveningListsComeFirstAndCarryTheSourcesOwnWordings() throws Exception {
         MainActivity a = launch();
         List<Data.AdhkarGroup> g = groups(a);
         assertTrue("the adhkar list has groups", g.size() > 3);
-        assertEquals("the morning and evening set is first", "أذكار الصباح والمساء", g.get(0).title);
-        assertEquals("with its heading above it", "أذكار الصباح والمساء", g.get(0).heading);
-        assertEquals("and it is chapter 27", 27, g.get(0).entries.get(0).chapter);
-        assertTrue("it carries the whole chapter", g.get(0).entries.size() >= 19);
+        assertEquals("the morning list is first", "أذكار الصباح", g.get(0).title);
+        assertEquals("the evening list is second", "أذكار المساء", g.get(1).title);
+        assertEquals("under one heading", "أذكار الصباح والمساء", g.get(0).heading);
+        assertEquals("they hold the same entries", g.get(0).entries.size(), g.get(1).entries.size());
+        assertTrue("and there is at least one", g.get(0).entries.size() >= 1);
+        for (int i = 0; i < g.get(0).entries.size(); i++) {
+            Data.Dhikr m = g.get(0).entries.get(i), e = g.get(1).entries.get(i);
+            assertEquals("same dhikr in both lists", m.hisn, e.hisn);
+            assertTrue("the evening text is the evening wording: " + e.arabic,
+                    Data.plainArabic(e.arabic).contains("امس"));
+            assertFalse("and it is not a copy of the morning one", m.arabic.equals(e.arabic));
+        }
+    }
+
+    @Test
+    public void theEntriesWithOneWordingAppearOnceUnderAClearLabel() throws Exception {
+        MainActivity a = launch();
+        List<Data.AdhkarGroup> g = groups(a);
+        int bothAt = -1;
+        for (int i = 0; i < g.size(); i++) {
+            if ("أذكار تقال في الصباح والمساء".equals(g.get(i).title)) { bothAt = i; break; }
+        }
+        assertTrue("the entries said in both are their own labelled list", bothAt > 1);
+        assertEquals("the label is above them", "تقال في الصباح والمساء", g.get(bothAt).heading);
+        assertTrue("and it holds the rest of the chapter", g.get(bothAt).entries.size() >= 10);
     }
 
     @Test
     public void theRestOfTheOrderIsYourselfThenOthersThenTheBook() throws Exception {
         MainActivity a = launch();
         List<Data.AdhkarGroup> g = groups(a);
-        assertEquals("the du'as for yourself come second", "أدعية لنفسك", g.get(1).heading);
+        int selfAt = -1;
+        for (int i = 0; i < g.size(); i++) if ("أدعية لنفسك".equals(g.get(i).heading)) { selfAt = i; break; }
+        assertTrue("the du'as for yourself come before the rest", selfAt > 0);
         int othersAt = -1;
         for (int i = 0; i < g.size(); i++) {
             if ("دعاء لغيرك".equals(g.get(i).heading)) { othersAt = i; break; }
         }
-        assertTrue("the du'as for other people come after them", othersAt > 1);
+        assertTrue("the du'as for other people come after them", othersAt > selfAt);
         assertTrue("the du'a for the sick is in the set for other people", hasChapter(g, othersAt, 49));
         assertTrue("the du'a for the dead is in the set for other people", hasChapter(g, othersAt, 55));
         assertTrue("a du'a for yourself is not in that set", !hasChapter(g, othersAt, 35));
@@ -114,16 +138,25 @@ public class AdhkarOrderTest {
     public void everyDhikrAppearsExactlyOnce() throws Exception {
         MainActivity a = launch();
         List<Data.AdhkarGroup> g = groups(a);
-        Set<Integer> seen = new HashSet<>();
-        int count = 0;
-        for (int i = 0; i < g.size(); i++) {
-            for (Data.Dhikr k : g.get(i).entries) {
-                assertTrue("entry " + k.hisn + " appears twice", seen.add(k.hisn));
-                count++;
+        // A dhikr with a real evening wording is in both the morning and the evening list on
+        // purpose; everything else must appear exactly once. Nothing may appear three times, and
+        // the "said in both" list must not repeat anything from the morning and evening pair.
+        Data d = (Data) field(a, "data");
+        Map<Integer, Integer> times = new java.util.HashMap<>();
+        for (Data.AdhkarGroup gr : g) {
+            for (Data.Dhikr k : gr.entries) {
+                Integer n = times.get(k.hisn);
+                times.put(k.hisn, n == null ? 1 : n + 1);
             }
         }
-        Data d = (Data) field(a, "data");
-        assertEquals("nothing is lost or duplicated", d.adhkar.size(), count);
+        assertEquals("every dhikr in the book is in the list", d.adhkar.size(), times.size());
+        int twice = 0;
+        for (Map.Entry<Integer, Integer> e : times.entrySet()) {
+            assertTrue("entry " + e.getKey() + " appears " + e.getValue() + " times",
+                    e.getValue() <= 2);
+            if (e.getValue() == 2) twice++;
+        }
+        assertEquals("only the split entries appear twice", g.get(0).entries.size(), twice);
     }
 
     @Test
