@@ -76,9 +76,12 @@ jobs:
       - name: Name it, and record its hash
         run: |
           cd app/build/outputs/apk/release
-          cp app-release.apk "quran-app-${TAG}.apk"
-          sha256sum "quran-app-${TAG}.apk" > "quran-app-${TAG}.apk.sha256"
-          cat "quran-app-${TAG}.apk.sha256"
+          # the same asset names the local builds use: quran-app-0.5.2.apk, no leading v
+          VERSION="${TAG#v}"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          cp app-release.apk "quran-app-${VERSION}.apk"
+          sha256sum "quran-app-${VERSION}.apk" > "quran-app-${VERSION}.apk.sha256"
+          cat "quran-app-${VERSION}.apk.sha256"
 
       - name: Put it on the release page
         uses: softprops/action-gh-release@v2
@@ -86,7 +89,7 @@ jobs:
           # an existing release for this tag is updated in place, not failed on
           tag_name: ${{ env.TAG }}
           files: |
-            android-app/app/build/outputs/apk/release/quran-app-${{ env.TAG }}.apk
-            android-app/app/build/outputs/apk/release/quran-app-${{ env.TAG }}.apk.sha256
+            android-app/app/build/outputs/apk/release/quran-app-${{ env.VERSION }}.apk
+            android-app/app/build/outputs/apk/release/quran-app-${{ env.VERSION }}.apk.sha256
           fail_on_unmatched_files: true
           generate_release_notes: false
