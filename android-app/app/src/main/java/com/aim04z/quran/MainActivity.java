@@ -1873,6 +1873,7 @@ public class MainActivity extends Activity {
     private void buildAdhkar() {
         screen = SCREEN_ADHKAR;
         headerAllowed = true;
+        sectionTitle = null;
 
         LinearLayout wrap = new LinearLayout(this);
         wrap.setOrientation(LinearLayout.VERTICAL);
@@ -1925,11 +1926,19 @@ public class MainActivity extends Activity {
             int idx = 0;
             for (int i = 0; i < pos; i++) if (!"h".equals(rows.get(i)[2])) idx++;
             if ("h".equals(rows.get(pos)[2])) return;   // a heading is a label, not a button
-            if (idx < open.size()) showChapter(open.get(idx));
+            if (idx < open.size()) {
+                // The heading is the row the reader tapped, so أذكار المساء opens as أذكار المساء
+                // and not as the book's combined chapter title.
+                sectionTitle = rows.get(pos)[0];
+                showChapter(open.get(idx));
+            }
         });
         wrap.addView(lv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         setContent(wrap);
     }
+
+    /** The name of the section being opened, taken from the row the reader tapped. */
+    private String sectionTitle = null;
 
     private void showChapter(final List<Data.Dhikr> entries) {
         headerAllowed = true;
@@ -1938,7 +1947,8 @@ public class MainActivity extends Activity {
         ScrollView sv = new ScrollView(this);
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.setPadding(dp(12), dp(10), dp(12), dp(28));
+        // Room at the bottom so the last card clears the stats bar instead of sliding under it.
+        col.setPadding(dp(12), dp(10), dp(12), dp(72));
 
         Button back = sizeButton("رجوع للأبواب");
         back.setOnClickListener(v -> buildAdhkar());
@@ -1946,8 +1956,10 @@ public class MainActivity extends Activity {
 
         if (!entries.isEmpty()) {
             TextView heading = new TextView(this);
-            String name = entries.get(0).chapterAr == null || entries.get(0).chapterAr.isEmpty()
-                    ? "الباب " + arabicNumber(entries.get(0).chapter) : entries.get(0).chapterAr;
+            String name = sectionTitle != null && !sectionTitle.isEmpty()
+                    ? sectionTitle
+                    : (entries.get(0).chapterAr == null || entries.get(0).chapterAr.isEmpty()
+                        ? "الباب " + arabicNumber(entries.get(0).chapter) : entries.get(0).chapterAr);
             heading.setText(name);
             heading.setTextSize(TypedValue.COMPLEX_UNIT_SP, chromeSp(19));
             heading.setTypeface(Typeface.DEFAULT_BOLD);
@@ -2017,13 +2029,8 @@ public class MainActivity extends Activity {
             col.addView(card, lp);
         }
 
-        // The end of a set is a place a reader arrives at: give them the way out there too.
-        Button out = sizeButton("رجوع للأبواب");
-        out.setOnClickListener(v -> buildAdhkar());
-        LinearLayout.LayoutParams outLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        outLp.setMargins(0, dp(6), 0, dp(10));
-        col.addView(out, outLp);
+        // One way out, at the top. A second one at the end of the set was drawn right under a
+        // single-card section and read as a duplicate.
 
         sv.addView(col);
         setContent(sv);
@@ -2052,7 +2059,8 @@ public class MainActivity extends Activity {
         ScrollView sv = new ScrollView(this);
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.setPadding(dp(12), dp(10), dp(12), dp(28));
+        // Room at the bottom so the last card clears the stats bar instead of sliding under it.
+        col.setPadding(dp(12), dp(10), dp(12), dp(72));
 
         LinearLayout head = new LinearLayout(this);
         head.setOrientation(LinearLayout.VERTICAL);
@@ -2661,7 +2669,8 @@ public class MainActivity extends Activity {
         ScrollView sv = new ScrollView(this);
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.setPadding(dp(12), dp(10), dp(12), dp(28));
+        // Room at the bottom so the last card clears the stats bar instead of sliding under it.
+        col.setPadding(dp(12), dp(10), dp(12), dp(72));
 
         TextView note = new TextView(this);
         note.setText(data.calendarLive

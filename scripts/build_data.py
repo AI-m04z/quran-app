@@ -265,6 +265,11 @@ def build_adhkar():
         blob = "\u0001".join(
             [r["arabic"] for r in recitation] + [i["arabic"] for i in instructions]
             + [n["arabic"] for n in narrations])
+        # The source itself abbreviates a few du'as with "...". A card that ends mid-sentence is
+        # not a complete du'a, and completing it from memory is not allowed, so those entries are
+        # held back until a source that publishes the full wording is found.
+        abbreviated = any("..." in (r.get("arabic") or "") or "\u2026" in (r.get("arabic") or "")
+                          for r in recitation)
         index.append({
             "id": e["id"],
             "hisn_number": number,
@@ -283,7 +288,8 @@ def build_adhkar():
                 "OpenDua v0.0.5 nor the hisnmuslim.com API publishes those gradings, so none is shown "
                 "here. The app must not display a grade it does not have."
             ),
-            "ship_status": ("blocked-missing-citation" if is_narration
+            "ship_status": ("blocked-source-abbreviated" if abbreviated
+                            else "blocked-missing-citation" if is_narration
                             else "needs-review" if number in flagged_numbers
                             else "ready"),
             "audio": audio,

@@ -182,7 +182,7 @@
    "text_sha256": "7b04434775184536aa93c637288391623c036ce0a0203126e00451ad67eb6f3b",
    "grading": null,
    "grading_note": "Hisn al-Muslim carries a grading for many entries in the book's footnotes. Neither OpenDua v0.0.5 nor the hisnmuslim.com API publishes those gradings, so none is shown here. The app must not display a grade it does not have.",
-   "ship_status": "ready",
+   "ship_status": "blocked-source-abbreviated",
    "audio": [
     {
      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-005.mp3",
@@ -704,7 +704,7 @@
    "text_sha256": "71769137b15e67a0879f2deb2e4077b4a46efa286c340e1da71ba8503b49b074",
    "grading": null,
    "grading_note": "Hisn al-Muslim carries a grading for many entries in the book's footnotes. Neither OpenDua v0.0.5 nor the hisnmuslim.com API publishes those gradings, so none is shown here. The app must not display a grade it does not have.",
-   "ship_status": "ready",
+   "ship_status": "blocked-source-abbreviated",
    "audio": [
     {
      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-019.mp3",
@@ -6272,7 +6272,7 @@
    "text_sha256": "46c033ebc006c9a0cbf0d040098bcf55a8630717b7771223bd3c1ff766b6ac63",
    "grading": null,
    "grading_note": "Hisn al-Muslim carries a grading for many entries in the book's footnotes. Neither OpenDua v0.0.5 nor the hisnmuslim.com API publishes those gradings, so none is shown here. The app must not display a grade it does not have.",
-   "ship_status": "ready",
+   "ship_status": "blocked-source-abbreviated",
    "audio": [
     {
      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-162-1.mp3",
