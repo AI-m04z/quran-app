@@ -55,12 +55,17 @@ properties file outside the tree, pointed to by `QURAN_KEYSTORE_PROPERTIES`; if 
 and the file is missing, the build fails rather than falling back to the debug key.
 
 `.github/workflows/release.yml` builds, tests and publishes the APK for a tag using the repository's
-own Actions token. It needs four repository secrets, and **they are not configured yet**:
+own Actions token. It needs four repository secrets, and **they are configured now** (24 Dec 2026),
+so every future release can be built, tested, signed and published by CI with no keystore on any
+machine and no local toolchain:
 
-- `QURAN_KEYSTORE_B64`
+- `QURAN_KEYSTORE_B64` — the release keystore, base64, one line
 - `QURAN_STORE_PASSWORD`
 - `QURAN_KEY_ALIAS`
 - `QURAN_KEY_PASSWORD`
 
-Until those exist, a run of that workflow will fail at the keystore step, which is intended: a
-release signed with the debug key cannot be installed over a previous build.
+The secrets hold the key and its passwords, encrypted by GitHub and never readable back, not even
+by an agent. The copy under `/workspace/keys/` was this agent's own and is not shared with other
+agents, so the repository secrets are the durable copy: with them armed, a release needs nothing
+local. If the secrets are ever removed, a run of the workflow fails at the keystore step, which is
+intended: a release signed with the debug key cannot be installed over a previous build.
