@@ -1,0 +1,240 @@
+{
+ "note": "تخريج أذكار الباب ٢٧ كما تُحقّق منه. كل حقل مأخوذ من مصدر مذكور باسمه ورقمه. الحقل verified يعني: الدرجة منشورة في مصدر، ونص الدعاء موجود عند الرقم المذكور في ناشر ثانٍ. ما ليس فيه verified لا يُرسم على الكارت.",
+ "sources": {
+  "dorar": "الدرر السنية، dorar.net",
+  "sunnah": "sunnah.com"
+ },
+ "entries": {
+  "75": {
+   "verified": false,
+   "why": "قرآن: البقرة ٢٥٥، لا إسناد له"
+  },
+  "76": {
+   "verified": false,
+   "why": "قرآن: الإخلاص والفلق والناس، تُقرأ ثلاث مرات؛ لا إسناد لها"
+  },
+  "77": {
+   "verified": true,
+   "narrator": "عبدالله بن مسعود",
+   "muhaddith": "الألباني",
+   "book": "صحيح الترمذي",
+   "number": "3390",
+   "grade": "صحيح",
+   "second": "https://sunnah.com/tirmidhi:3390",
+   "virtue": null
+  },
+  "78": {
+   "verified": true,
+   "narrator": "أبو هريرة",
+   "muhaddith": "الألباني",
+   "book": "صحيح أبي داود",
+   "number": "5068",
+   "grade": "صحيح",
+   "second": "https://sunnah.com/abudawud:5068",
+   "virtue": null
+  },
+  "79": {
+   "verified": true,
+   "narrator": "بريدة بن الحصيب",
+   "muhaddith": "الألباني",
+   "book": "صحيح أبي داود",
+   "number": "5070",
+   "grade": "صحيح",
+   "second": "https://sunnah.com/abudawud:5070",
+   "virtue": null
+  },
+  "80": {
+   "verified": true,
+   "narrator": "أنس بن مالك",
+   "muhaddith": "الألباني",
+   "book": "ضعيف الجامع",
+   "number": "5731",
+   "grade": "ضعيف",
+   "second": "https://sunnah.com/abudawud:5069",
+   "virtue": null,
+   "hold": "درجته ضعيف؛ ينتظر قرار صاحب التطبيق"
+  },
+  "81": {
+   "verified": false,
+   "why": "في سنده عبدالله بن عنبسة لم يوثقه غير ابن حبان",
+   "virtue": null
+  },
+  "82": {
+   "verified": true,
+   "narrator": "أبو بكرة",
+   "muhaddith": "السيوطي",
+   "book": "الجامع الصغير",
+   "number": "1504",
+   "grade": "صحيح",
+   "second": "https://sunnah.com/abudawud:5090",
+   "virtue": null
+  },
+  "83": {
+   "verified": true,
+   "narrator": "أم الدرداء",
+   "muhaddith": "شعيب الأرناؤوط",
+   "book": "تخريج سنن أبي داود",
+   "number": "5081",
+   "grade": "رجاله ثقات، وفي متنه زيادة منكرة",
+   "second": "https://sunnah.com/abudawud:5081",
+   "virtue": "من قال إذا أصبح وإذا أمسى: حسبي الله لا إله إلا هو... سبع مرات، كفاه الله ما أهمه",
+   "hold": "في متنه زيادة منكرة؛ ينتظر القرار"
+  },
+  "84": {
+   "verified": true,
+   "narrator": "عبدالله بن عمر",
+   "muhaddith": "الألباني",
+   "book": "صحيح الترغيب",
+   "number": "659",
+   "grade": "صحيح",
+   "second": "https://sunnah.com/abudawud:5074",
+   "virtue": null,
+   "wording_from": "أبو داود ٥٠٧٤: العافية في الدنيا والآخرة"
+  },
+  "85": {
+   "verified": true,
+   "narrator": "أبو هريرة",
+   "muhaddith": "الترمذي",
+   "book": "سنن الترمذي",
+   "number": "3392",
+   "grade": "حسن صحيح",
+   "second": "https://sunnah.com/tirmidhi:3392",
+   "virtue": null
+  },
+  "86": {
+   "verified": true,
+   "narrator": "عثمان بن عفان",
+   "muhaddith": "الألباني",
+   "book": "صحيح الترمذي",
+   "number": "3388",
+   "grade": "حسن صحيح",
+   "second": "https://sunnah.com/tirmidhi:3388",
+   "virtue": "ما من عبد يقول في صباح كل يوم ومساء كل ليلة: بسم الله الذي لا يضر مع اسمه شيء في الأرض ولا في السماء وهو السميع العليم، ثلاث مرات، لم يضره شيء",
+   "virtue_ref": "الترمذي ٣٣٨٨، حسن صحيح"
+  },
+  "87": {
+   "verified": true,
+   "narrator": "العباس بن عبدالمطلب",
+   "muhaddith": "ابن تيمية",
+   "book": "مجموع الفتاوى",
+   "number": "10/327",
+   "grade": "صحيح",
+   "second": "https://sunnah.com/muslim:34",
+   "virtue": "من قال إذا أصبح رضيت بالله ربا وبالإسلام دينا وبمحمد نبيا فأنا الزعيم لآخذن بيده حتى أدخله الجنة",
+   "hold": "لفظ «ثلاث مرات» جاء في رواية حكم عليها الدرر بـ«منكر»؛ الصيغة الثابتة «وبمحمد رسولًا»"
+  },
+  "88": {
+   "verified": false,
+   "why": "مصدر واحد فقط (حسن)، والأصل المذكور غير متاح للتأكيد",
+   "grade": "حسن",
+   "book": "صحيح الترغيب",
+   "number": "661",
+   "virtue": null
+  },
+  "89": {
+   "verified": true,
+   "narrator": "أبو مالك الأشعري",
+   "muhaddith": "الألباني",
+   "book": "سنن أبي داود",
+   "number": "5084",
+   "grade": "ضعيف",
+   "second": "https://sunnah.com/abudawud:5084",
+   "virtue": null,
+   "hold": "ضعيف عند الألباني؛ ينتظر القرار"
+  },
+  "90": {
+   "verified": true,
+   "narrator": "عبدالرحمن بن أبزى",
+   "muhaddith": "العراقي وأحمد شاكر",
+   "book": "تخريج الإحياء",
+   "number": "1/432",
+   "grade": "صحيح",
+   "second": "dorar: سجلان بحكمين مستقلين",
+   "virtue": null,
+   "hold": "صيغة المساء «أمسينا على فطرة الإسلام» حكم الدرر عليها بأنها شاذة لا تصح"
+  },
+  "91": {
+   "verified": true,
+   "narrator": "أبو ذر الغفاري",
+   "muhaddith": "الألباني",
+   "book": "صحيح الجامع",
+   "number": "174",
+   "grade": "صحيح",
+   "second": "https://sunnah.com/muslim:2692",
+   "virtue": "من قال سبحان الله وبحمده في يوم مائة مرة حطت خطاياه",
+   "virtue_ref": "مسلم ٢٦٩٢، صحيح"
+  },
+  "92": {
+   "verified": true,
+   "narrator": "أبو هريرة",
+   "muhaddith": "البخاري",
+   "book": "صحيح البخاري",
+   "number": "3293",
+   "grade": "صحيح",
+   "second": "https://sunnah.com/bukhari:3293",
+   "virtue": "من قال لا إله إلا الله وحده لا شريك له له الملك وله الحمد وهو على كل شيء قدير في يوم مائة مرة كانت له عدل عشر رقاب وكتبت له مائة حسنة ومحيت عنه مائة سيئة وكانت له حرزا من الشيطان يومه ذلك",
+   "virtue_ref": "البخاري ٣٢٩٣، صحيح"
+  },
+  "93": {
+   "verified": true,
+   "narrator": "أبو هريرة",
+   "muhaddith": "البخاري",
+   "book": "صحيح البخاري",
+   "number": "3293",
+   "grade": "صحيح",
+   "second": "https://sunnah.com/bukhari:3293",
+   "virtue": "من قال لا إله إلا الله وحده لا شريك له له الملك وله الحمد وهو على كل شيء قدير في يوم مائة مرة كانت له عدل عشر رقاب وكتبت له مائة حسنة ومحيت عنه مائة سيئة وكانت له حرزا من الشيطان يومه ذلك",
+   "virtue_ref": "البخاري ٣٢٩٣، صحيح"
+  },
+  "94": {
+   "verified": true,
+   "narrator": "عبدالله بن عباس",
+   "muhaddith": "أبو داود",
+   "book": "سنن أبي داود",
+   "number": "1503",
+   "grade": "سكت عنه أبو داود",
+   "second": "https://sunnah.com/abudawud:1503",
+   "virtue": null
+  },
+  "95": {
+   "verified": true,
+   "narrator": "أم سلمة",
+   "muhaddith": "شعيب الأرناؤوط",
+   "book": "تخريج زاد المعاد",
+   "number": "2/342",
+   "grade": "حسن بشاهده",
+   "second": "https://sunnah.com/ibnmajah:925",
+   "virtue": null,
+   "timing": "كان يقوله إذا صلى الصبح حين سلم"
+  },
+  "96": {
+   "verified": true,
+   "narrator": "عائشة",
+   "muhaddith": "الألباني",
+   "book": "صحيح الجامع",
+   "number": "1433",
+   "grade": "صحيح",
+   "second": "https://sunnah.com/bukhari:6307",
+   "virtue": "كان النبي صلى الله عليه وسلم يستغفر الله ويتوب إليه في اليوم أكثر من سبعين مرة",
+   "virtue_ref": "البخاري ٦٣٠٧، صحيح"
+  },
+  "97": {
+   "verified": true,
+   "narrator": "عبدالرحمن بن خنبش",
+   "muhaddith": "ابن باز",
+   "book": "مجموع فتاوى ابن باز",
+   "number": "4/318",
+   "grade": "إسناده صحيح",
+   "second": "https://sunnah.com/tirmidhi:3437",
+   "virtue": "من نزل منزلا فقال أعوذ بكلمات الله التامات من شر ما خلق لم يضره شيء حتى يرتحل",
+   "virtue_ref": "الترمذي ٣٤٣٧، إسناده صحيح"
+  },
+  "98": {
+   "verified": false,
+   "why": "لفظ الذكر المنشور ليس لفظ حديث؛ الصيغة الثابتة «اللهم صل على محمد وعلى آل محمد»",
+   "wording_from": "البخاري ومسلم",
+   "virtue": "من صلى علي صلاة صلى الله عليه عشرا",
+   "virtue_ref": "مسلم ٤٠٨"
+  }
+ }
+}
