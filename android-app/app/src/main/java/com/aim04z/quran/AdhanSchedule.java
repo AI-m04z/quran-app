@@ -16,6 +16,7 @@ public class AdhanSchedule {
     public static final String ACTION_ADHAN = "com.aim04z.quran.ADHAN";
     public static final String ACTION_REMINDER = "com.aim04z.quran.ADHAN_REMINDER";
     public static final String ACTION_STOP = "com.aim04z.quran.ADHAN_STOP";
+    public static final String ACTION_IQAMA = "com.aim04z.quran.IQAMA";
 
     /** True when the system will let us set exact alarms. Android 12+ makes the user grant it. */
     public static boolean canBeExact(Context c) {
@@ -38,6 +39,7 @@ public class AdhanSchedule {
         for (int i = 0; i < 5; i++) {
             am.cancel(alarmIntent(c, ACTION_ADHAN, i, 100 + i));
             am.cancel(alarmIntent(c, ACTION_REMINDER, i, 200 + i));
+            am.cancel(alarmIntent(c, ACTION_IQAMA, i, 300 + i));
         }
     }
 
@@ -55,6 +57,12 @@ public class AdhanSchedule {
         long at = next[0];
         int prayer = (int) next[1];
         set(am, at, alarmIntent(c, ACTION_ADHAN, prayer, 100 + prayer), canBeExact(c));
+
+        int iqamaDelay = AdhanSounds.iqamaDelay(c);
+        if (iqamaDelay > 0) {
+            long when = at + iqamaDelay * 60000L;
+            set(am, when, alarmIntent(c, ACTION_IQAMA, prayer, 300 + prayer), canBeExact(c));
+        }
 
         int mins = AdhanPrefs.reminder(c);
         if (mins > 0) {

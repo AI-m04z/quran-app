@@ -26,6 +26,8 @@ public class AdhanService extends Service {
 
     private static volatile boolean playing = false;
     private MediaPlayer player;
+    /** True when the recording that is sounding is the iqama, not the adhan. */
+    private boolean iqama = false;
 
     /** True while an adhan is sounding, so a screen can offer to stop it. */
     public static boolean playing() { return playing; }
@@ -50,7 +52,8 @@ public class AdhanService extends Service {
         NotificationChannel fallback = new NotificationChannel(CHANNEL_FALLBACK, "الأذان (احتياطي)",
                 NotificationManager.IMPORTANCE_HIGH);
         fallback.setDescription("بيشغل الأذان من الإشعار لو النظام رفض يشغل الخدمة في الخلفية");
-        fallback.setSound(android.net.Uri.parse("android.resource://" + c.getPackageName() + "/" + R.raw.adhan),
+        fallback.setSound(android.net.Uri.parse("android.resource://" + c.getPackageName() + "/"
+                        + AdhanSounds.adhanRes(c)),
                 new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
                         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
         nm.createNotificationChannel(fallback);
@@ -69,6 +72,7 @@ public class AdhanService extends Service {
             return START_NOT_STICKY;
         }
         int prayer = intent == null ? -1 : intent.getIntExtra("prayer", -1);
+        iqama = intent != null && "iqama".equals(intent.getStringExtra("sound"));
         startForeground(NOTIFICATION_ID, notification(prayer));
         play();
         return START_NOT_STICKY;
@@ -78,7 +82,8 @@ public class AdhanService extends Service {
         if (player != null) return;
         try {
             player = new MediaPlayer();
-            AssetFileDescriptor afd = getResources().openRawResourceFd(R.raw.adhan);
+            int res = iqama ? AdhanSounds.iqamaRes(this) : AdhanSounds.adhanRes(this);
+            AssetFileDescriptor afd = getResources().openRawResourceFd(res);
             player.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
             afd.close();
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {

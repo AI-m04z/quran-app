@@ -27,9 +27,11 @@ public class AdhanReceiver extends BroadcastReceiver {
             if (AdhanSchedule.ACTION_REMINDER.equals(action)) {
                 remind(ctx, prayer);
             } else {
+                boolean iqama = AdhanSchedule.ACTION_IQAMA.equals(action);
                 Intent play = new Intent(ctx, AdhanService.class)
                         .setAction(AdhanSchedule.ACTION_ADHAN)
-                        .putExtra("prayer", prayer);
+                        .putExtra("prayer", prayer)
+                        .putExtra("sound", iqama ? "iqama" : "adhan");
                 try {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                         ctx.startForegroundService(play);
@@ -41,6 +43,7 @@ public class AdhanReceiver extends BroadcastReceiver {
                     // unless the alarm was exact. The adhan still sounds, from the notification.
                     postFallback(ctx, prayer);
                 }
+                // the iqama is the same prayer's second alarm; the next prayer's alarm is already set
             }
         }
         // whatever happened, the next prayer needs its alarm

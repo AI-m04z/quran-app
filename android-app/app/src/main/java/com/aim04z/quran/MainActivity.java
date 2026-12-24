@@ -178,6 +178,7 @@ public class MainActivity extends Activity {
         recitation.setContinuous(prefs.getBoolean("continuous", true));
         recitation.setQueue(this::neighbourAyah);
         scale = prefs.getFloat("scale", 1f);
+        checkForUpdate();
         try {
             quranFont = Typeface.createFromAsset(getAssets(), "fonts/uthmanic_hafs.ttf");
         } catch (Exception e) {
@@ -945,6 +946,21 @@ public class MainActivity extends Activity {
         playerBar = (LinearLayout) playerBarView();
         frame.addView(playerBar, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        // One quiet line, only when a newer release exists. Tapping it opens the release page.
+        updateLine = new TextView(this);
+        updateLine.setText("فيه إصدار أحدث: " + (newerTag == null ? "" : newerTag));
+        updateLine.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(11));
+        updateLine.setTextColor(GOLD);
+        updateLine.setGravity(Gravity.CENTER);
+        updateLine.setPadding(dp(8), dp(4), dp(8), dp(4));
+        updateLine.setVisibility(newerTag == null ? View.GONE : View.VISIBLE);
+        updateLine.setOnClickListener(v -> {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(UpdateCheck.RELEASES_URL)));
+            } catch (Exception ignored) { }
+        });
+        frame.addView(updateLine, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         frame.addView(bottom, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         updatePlayerBar();
@@ -1021,6 +1037,36 @@ public class MainActivity extends Activity {
     }
 
     private View topBarRef, bottomBarRef;
+    /** Set only when the releases API reported a newer version than the one installed. */
+    private String newerTag = null;
+    private TextView updateLine;
+
+    /** The version installed, read from the package, so no build flag is needed. */
+    private String installedVersion() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception e) {
+            return "0";
+        }
+    }
+
+    /** Shows the quiet line for a newer release. Called on the main thread. */
+    private void offerUpdate(String tag) {
+        newerTag = tag;
+        if (updateLine != null) {
+            updateLine.setText("فيه إصدار أحدث: " + tag);
+            updateLine.setVisibility(View.VISIBLE);
+        }
+    }
+
+    /**
+     * Asks the public releases API, once, whether a newer version exists. Offline, slow or
+     * unexpected answers change nothing and show nothing.
+     */
+    private void checkForUpdate() {
+        final String installed = installedVersion();
+        UpdateCheck.check(this, installed, this::offerUpdate);
+    }
     /** The reading surface, built once and reused for every page turn. */
     private PageView pageView;
     private TextView pageWhere, pageNum;
@@ -2095,6 +2141,30 @@ public class MainActivity extends Activity {
         return s.length() < 2 ? "٠" + s : s;
     }
 
+    /** A row of choices for one sound setting. */
+    private View soundChips(String[] keys, String[] labels, String current,
+                            java.util.function.Consumer<String> pick) {
+        android.widget.HorizontalScrollView sc = new android.widget.HorizontalScrollView(this);
+        sc.setHorizontalScrollBarEnabled(false);
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        for (int i = 0; i < keys.length; i++) {
+            final String key = keys[i];
+            Button b = navButton(labels[i]);
+            boolean on = key.equals(current);
+            b.setTextColor(on ? (night ? 0xFF131110 : 0xFFFFFFFF) : ACCENT);
+            b.setBackground(rounded(on ? ACCENT : CHIP, on ? ACCENT : STROKE, 14));
+            b.setOnClickListener(v -> pick.accept(key));
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            cp.leftMargin = dp(6);
+            row.addView(b, cp);
+        }
+        sc.addView(row);
+        return sc;
+    }
+
     /** The adhan settings: a master switch, one switch per prayer, the reminder, and a test. */
     private View adhanCard() {
         LinearLayout card = new LinearLayout(this);
@@ -2169,6 +2239,67 @@ public class MainActivity extends Activity {
             choices.addView(b, cp);
         }
         card.addView(choices);
+
+        TextView soundLabel = new TextView(this);
+        soundLabel.setText("صوت الأذان");
+        soundLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(13));
+        soundLabel.setTextColor(INK);
+        soundLabel.setPadding(0, dp(12), 0, dp(6));
+        card.addView(soundLabel);
+        card.addView(soundChips(AdhanSounds.ADHAN_KEYS, AdhanSounds.ADHAN_LABELS,
+                AdhanSounds.adhanKey(this), key -> {
+                    AdhanSounds.setAdhanKey(this, key);
+                    buildPrayer();
+                }));
+
+        TextView iqamaLabel = new TextView(this);
+        iqamaLabel.setText("الإقامة");
+        iqamaLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(13));
+        iqamaLabel.setTextColor(INK);
+        iqamaLabel.setPadding(0, dp(12), 0, dp(6));
+        card.addView(iqamaLabel);
+        card.addView(soundChips(AdhanSounds.IQAMA_KEYS, AdhanSounds.IQAMA_LABELS,
+                AdhanSounds.iqamaKey(this), key -> {
+                    AdhanSounds.setIqamaKey(this, key);
+                    buildPrayer();
+                }));
+
+        TextView delayLabel = new TextView(this);
+        delayLabel.setText("الإقامة بعد الأذان");
+        delayLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(13));
+        delayLabel.setTextColor(INK);
+        delayLabel.setPadding(0, dp(10), 0, dp(6));
+        card.addView(delayLabel);
+        LinearLayout delays = new LinearLayout(this);
+        delays.setOrientation(LinearLayout.HORIZONTAL);
+        delays.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        int currentDelay = AdhanSounds.iqamaDelay(this);
+        for (int minutes : AdhanSounds.IQAMA_DELAYS) {
+            final int mins = minutes;
+            Button b = navButton(mins == 0 ? "بدون" : arabicNumber(mins) + " د");
+            boolean on = currentDelay == mins;
+            b.setTextColor(on ? (night ? 0xFF131110 : 0xFFFFFFFF) : ACCENT);
+            b.setBackground(rounded(on ? ACCENT : CHIP, on ? ACCENT : STROKE, 14));
+            b.setOnClickListener(v -> {
+                AdhanSounds.setIqamaDelay(this, mins);
+                AdhanSchedule.scheduleNext(this);
+                buildPrayer();
+            });
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            cp.leftMargin = dp(6);
+            delays.addView(b, cp);
+        }
+        card.addView(delays);
+
+        TextView soundNote = new TextView(this);
+        soundNote.setText("التسجيلات المختارة مسجّلة لمؤذنين معروفين، ومفيش ترخيص بيسمح بإعادة توزيعها؛ "
+                + "التفاصيل والمصادر في «عن التطبيق والمصادر». التسجيل اللي عليه ترخيص مفتوح متاح كاختيار، "
+                + "وبيشتغل من غير إنترنت.");
+        soundNote.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(10));
+        soundNote.setTextColor(MUTED);
+        soundNote.setPadding(0, dp(8), 0, 0);
+        card.addView(soundNote);
 
         if (!AdhanSchedule.canBeExact(this)) {
             TextView warn = new TextView(this);
