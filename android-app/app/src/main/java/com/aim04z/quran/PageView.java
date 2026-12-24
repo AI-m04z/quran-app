@@ -165,7 +165,13 @@ public class PageView extends View {
                         if (b2 != null) {
                             neighbour = b2;
                             pageDir = want;
-                        } else if (pageDir == 0) {
+                        } else if (pageDir != 0) {
+                            // The other way has no page: let go of the direction that was
+                            // latched, so it cannot carry this drag with it.
+                            pageDir = 0;
+                            neighbour = null;
+                            pageOffset = 0f;
+                        } else {
                             // nothing that way: the drag resists instead of pulling in a page
                             float over = OVERSCROLL_DP * getResources().getDisplayMetrics().density * 0.4f;
                             pageOffset = clamp(pageOffset, -over, over);

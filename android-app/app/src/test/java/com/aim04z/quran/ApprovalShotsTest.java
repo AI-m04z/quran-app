@@ -95,7 +95,7 @@ public class ApprovalShotsTest {
 
         // the first section, with the "why" line on every card
         ListView lv = (ListView) find(a.getWindow().getDecorView(), ListView.class);
-        lv.performItemClick(lv.getChildAt(0), 0, lv.getAdapter().getItemId(0));
+        lv.performItemClick(lv.getChildAt(1), 1, lv.getAdapter().getItemId(1));
         ShadowLooper.idleMainLooper();
         shot(a, "A3-adhkar-section");
 

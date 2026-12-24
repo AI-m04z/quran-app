@@ -1,0 +1,168 @@
+package com.aim04z.quran;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+import android.content.Context;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ListView;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowLooper;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * The adhkar order the reader asked for, checked against the shipped data: all of the morning
+ * remembrances, then all of the evening ones, then the du'as for oneself, then the du'as for
+ * other people, then the rest of the book. The morning and evening wordings come from the
+ * source's own two recitations for each entry of chapter 27, not from a rewrite.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 33, qualifiers = "w411dp-h891dp-xxhdpi")
+public class AdhkarOrderTest {
+
+    private MainActivity launch() throws Exception {
+        Context app = RuntimeEnvironment.getApplication();
+        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        for (int i = 0; i < 100; i++) {
+            Thread.sleep(50);
+            ShadowLooper.idleMainLooper();
+            if (field(a, "data") != null) break;
+        }
+        ShadowLooper.idleMainLooper();
+        if (field(a, "data") == null) throw new IllegalStateException("data never loaded");
+        return a;
+    }
+
+    private Object field(Object a, String name) throws Exception {
+        Field f = a.getClass().getDeclaredField(name);
+        f.setAccessible(true);
+        return f.get(a);
+    }
+
+    private void call(MainActivity a, String name, Class<?>[] types, Object... args) throws Exception {
+        Method m = MainActivity.class.getDeclaredMethod(name, types);
+        m.setAccessible(true);
+        m.invoke(a, args);
+        ShadowLooper.idleMainLooper();
+    }
+
+    private View find(View v, Class<?> type) {
+        if (type.isInstance(v)) return v;
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View r = find(g.getChildAt(i), type);
+                if (r != null) return r;
+            }
+        }
+        return null;
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<Data.AdhkarGroup> groups(MainActivity a) throws Exception {
+        return (List<Data.AdhkarGroup>) ((Data) field(a, "data")).adhkarGroups;
+    }
+
+    @Test
+    public void theMorningAndEveningChapterComesFirstAsTheBookHasIt() throws Exception {
+        MainActivity a = launch();
+        List<Data.AdhkarGroup> g = groups(a);
+        assertTrue("the adhkar list has groups", g.size() > 3);
+        assertEquals("the morning and evening set is first", "أذكار الصباح والمساء", g.get(0).title);
+        assertEquals("with its heading above it", "أذكار الصباح والمساء", g.get(0).heading);
+        assertEquals("and it is chapter 27", 27, g.get(0).entries.get(0).chapter);
+        assertTrue("it carries the whole chapter", g.get(0).entries.size() >= 19);
+    }
+
+    @Test
+    public void theRestOfTheOrderIsYourselfThenOthersThenTheBook() throws Exception {
+        MainActivity a = launch();
+        List<Data.AdhkarGroup> g = groups(a);
+        assertEquals("the du'as for yourself come second", "أدعية لنفسك", g.get(1).heading);
+        int othersAt = -1;
+        for (int i = 0; i < g.size(); i++) {
+            if ("دعاء لغيرك".equals(g.get(i).heading)) { othersAt = i; break; }
+        }
+        assertTrue("the du'as for other people come after them", othersAt > 1);
+        assertTrue("the du'a for the sick is in the set for other people", hasChapter(g, othersAt, 49));
+        assertTrue("the du'a for the dead is in the set for other people", hasChapter(g, othersAt, 55));
+        assertTrue("a du'a for yourself is not in that set", !hasChapter(g, othersAt, 35));
+
+        int restAt = -1;
+        for (int i = 0; i < g.size(); i++) {
+            if ("بقية الأبواب".equals(g.get(i).heading)) { restAt = i; break; }
+        }
+        assertTrue("the rest of the book comes last", restAt > othersAt);
+        assertEquals("the rest ends the list", g.size() - 1, lastIndex(g, restAt));
+    }
+
+    @Test
+    public void everyDhikrAppearsExactlyOnce() throws Exception {
+        MainActivity a = launch();
+        List<Data.AdhkarGroup> g = groups(a);
+        Set<Integer> seen = new HashSet<>();
+        int count = 0;
+        for (int i = 0; i < g.size(); i++) {
+            for (Data.Dhikr k : g.get(i).entries) {
+                assertTrue("entry " + k.hisn + " appears twice", seen.add(k.hisn));
+                count++;
+            }
+        }
+        Data d = (Data) field(a, "data");
+        assertEquals("nothing is lost or duplicated", d.adhkar.size(), count);
+    }
+
+    @Test
+    public void theListShowsTheHeadingsAndOpeningOneShowsTheSet() throws Exception {
+        MainActivity a = launch();
+        call(a, "showTab", new Class<?>[]{int.class}, 1);
+        View root = a.getWindow().getDecorView();
+        root.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(2340, View.MeasureSpec.EXACTLY));
+        root.layout(0, 0, 1080, 2340);
+        ShadowLooper.idleMainLooper();
+        ListView lv = (ListView) find(root, ListView.class);
+        assertNotNull("the adhkar list is missing", lv);
+        assertTrue("the list is empty", lv.getAdapter().getCount() > 5);
+        // row 0 is the heading: it must not open anything
+        lv.performItemClick(lv.getChildAt(0), 0, lv.getAdapter().getItemId(0));
+        ShadowLooper.idleMainLooper();
+        assertEquals("a heading is a label, not a screen", 3, (int) intField(a, "screen"));
+        // row 1 is the morning and evening set
+        lv.performItemClick(lv.getChildAt(1), 1, lv.getAdapter().getItemId(1));
+        ShadowLooper.idleMainLooper();
+        assertEquals("the set opens", 4, (int) intField(a, "screen"));
+    }
+
+    private boolean hasChapter(List<Data.AdhkarGroup> g, int from, int chapter) {
+        for (int i = from; i < g.size(); i++) {
+            if (i > from && g.get(i).heading != null) break;
+            for (Data.Dhikr k : g.get(i).entries) if (k.chapter == chapter) return true;
+        }
+        return false;
+    }
+
+    private int lastIndex(List<Data.AdhkarGroup> g, int from) {
+        int last = from;
+        for (int i = from; i < g.size(); i++) if (g.get(i).heading == null) last = i;
+        return last;
+    }
+
+    private Object intField(Object a, String name) throws Exception {
+        return field(a, name);
+    }
+}

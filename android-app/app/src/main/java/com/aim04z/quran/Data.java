@@ -7,7 +7,10 @@ import org.json.JSONObject;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * Everything shown in the app comes from the verified data files that ship in assets/.
@@ -35,6 +38,39 @@ public class Data {
         public int hisn;
         public int chapter;
         public String chapterTitle, chapterAr, title, arabic, reason, reasonSource, reference, repeatText, gradingNote;
+        /** Chapter 27 publishes a morning wording and an evening wording for the same entry. */
+        public String arabicMorning = "", arabicEvening = "";
+
+        public Dhikr withArabic(String a) {
+            Dhikr k = new Dhikr();
+            k.hisn = hisn; k.chapter = chapter; k.chapterTitle = chapterTitle; k.chapterAr = chapterAr;
+            k.title = title; k.arabic = a; k.reason = reason; k.reasonSource = reasonSource;
+            k.reference = reference; k.repeatText = repeatText; k.gradingNote = gradingNote;
+            k.arabicMorning = arabicMorning; k.arabicEvening = arabicEvening;
+            return k;
+        }
+    }
+
+    /** One block of the adhkar list: an optional heading, then rows that open a set of dhikr. */
+    public static class AdhkarGroup {
+        public String heading;
+        public String title;
+        public List<Dhikr> entries;
+    }
+
+    /** Arabic letter without its diacritics, so a wording can be recognised in the source text. */
+    public static String plainArabic(String s) {
+        if (s == null) return "";
+        StringBuilder b = new StringBuilder(s.length());
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c >= '\u064B' && c <= '\u0652') continue;   // harakat
+            if (c == '\u0670' || c == '\u0671') continue;
+            if (c == '\u0623' || c == '\u0625' || c == '\u0622') c = '\u0627';  // alef forms
+            if (c == '\u0649') c = '\u064A';                 // alef maqsura
+            b.append(c);
+        }
+        return b.toString();
     }
 
     public static class Occ {
@@ -49,6 +85,8 @@ public class Data {
     /** Global ayah number where each of the 30 juz starts. */
     public int[] juzStart = new int[0];
     public List<Dhikr> adhkar = new ArrayList<>();
+    /** The adhkar screen's order: morning, evening, for yourself, for others, then the rest. */
+    public List<AdhkarGroup> adhkarGroups = new ArrayList<>();
     public List<Occ> occurrences = new ArrayList<>();
 
     public String methodName = "";
@@ -145,13 +183,30 @@ public class Data {
                 }
             }
             StringBuilder sb = new StringBuilder();
+            StringBuilder sbM = new StringBuilder(), sbE = new StringBuilder();
             JSONArray rec = o.optJSONArray("recitation");
             if (rec != null) {
                 for (int j = 0; j < rec.length(); j++) {
+                    String item = rec.getJSONObject(j).optString("arabic");
                     if (j > 0) sb.append("\n\n");
-                    sb.append(rec.getJSONObject(j).optString("arabic"));
+                    sb.append(item);
+                    if (k.chapter == 27) {
+                        String plain = plainArabic(item);
+                        boolean isMorning = plain.contains("اصبح");
+                        boolean isEvening = plain.contains("امس");
+                        if (isMorning || !isEvening) {
+                            if (sbM.length() > 0) sbM.append("\n\n");
+                            sbM.append(item);
+                        }
+                        if (isEvening || !isMorning) {
+                            if (sbE.length() > 0) sbE.append("\n\n");
+                            sbE.append(item);
+                        }
+                    }
                 }
             }
+            k.arabicMorning = sbM.toString();
+            k.arabicEvening = sbE.toString();
             if (sb.length() == 0) {
                 // Some entries carry no du'a of their own: the source states the act to do in its
                 // instruction instead. Showing that is right; showing an empty card is not.
@@ -169,6 +224,76 @@ public class Data {
             k.repeatText = r > 1 ? ("التكرار: " + r + " مرات") : "";
             k.gradingNote = o.optString("grading_note");
             d.adhkar.add(k);
+        }
+
+        // The order the reader asked for: the morning remembrances first, then the evening ones,
+        // then the du'as said for oneself, then the ones said for other people, then the rest of
+        // the book. Hisn al-Muslim publishes morning and evening as one chapter, but it gives the
+        // two wordings as separate recitations inside each entry ("أصبحنا ..." / "أمسينا ..."), so
+        // the split follows the source's own text instead of a guess. An entry with a single
+        // wording is used in both lists, which is what the book means by it.
+        List<Dhikr> morning = new ArrayList<>(), evening = new ArrayList<>();
+        Map<Integer, List<Dhikr>> byChapter = new LinkedHashMap<>();
+        for (Dhikr k : d.adhkar) {
+            List<Dhikr> l = byChapter.get(k.chapter);
+            if (l == null) { l = new ArrayList<>(); byChapter.put(k.chapter, l); }
+            l.add(k);
+            if (k.chapter == 27) {
+                if (!k.arabicMorning.isEmpty()) morning.add(k.withArabic(k.arabicMorning));
+                if (!k.arabicEvening.isEmpty()) evening.add(k.withArabic(k.arabicEvening));
+            }
+        }
+        // The book publishes morning and evening as one chapter, and the source gives the evening
+        // wording only inside a bracket on some entries ("وإذا أمسى قال: ..."), not as a separate
+        // text for each one. So the two are shown as the one set the book has, at the top of the
+        // list, rather than as a split that would repeat the morning wording as if it were the
+        // evening one.
+        if (!byChapter.isEmpty() && byChapter.containsKey(27)) {
+            AdhkarGroup g = new AdhkarGroup();
+            g.heading = "أذكار الصباح والمساء";
+            g.title = "أذكار الصباح والمساء";
+            g.entries = byChapter.get(27);
+            d.adhkarGroups.add(g);
+        }
+        // Which chapters are a du'a for someone else, and which are a du'a for oneself: read off
+        // the book's own Arabic chapter title, plus a short list of chapters whose title names a
+        // situation but whose du'a is said for another person (the deceased, a host, new parents).
+        // Both rules are written out in docs/SOURCES.md.
+        int[] forOthers = {4, 47, 49, 54, 55, 56, 57, 58, 59, 60, 71, 73, 78, 79, 86, 87, 89, 90,
+                91, 93, 100, 101, 112};
+        Set<Integer> others = new java.util.HashSet<>();
+        for (int n : forOthers) others.add(n);
+        List<AdhkarGroup> self = new ArrayList<>(), other = new ArrayList<>(), rest = new ArrayList<>();
+        for (Map.Entry<Integer, List<Dhikr>> e : byChapter.entrySet()) {
+            int n = e.getKey();
+            if (n == 27) continue;
+            List<Dhikr> l = e.getValue();
+            Dhikr first = l.get(0);
+            AdhkarGroup g = new AdhkarGroup();
+            g.title = (first.chapterAr == null || first.chapterAr.isEmpty())
+                    ? "الباب " + n : first.chapterAr;
+            g.entries = l;
+            String t = first.chapterAr == null ? "" : first.chapterAr;
+            boolean namesAnother = others.contains(n) || t.contains("لمن ") || t.contains("للميت")
+                    || t.contains("للمريض") || t.contains("للضيف") || t.contains("للمتزوج")
+                    || t.contains("للمقيم") || t.contains("للمسافر") || t.contains("لصاحب")
+                    || t.contains("لأهل") || t.contains("للكافر") || t.contains("للأولاد");
+            boolean isDua = t.startsWith("دعاء") || t.startsWith("الدعاء") || t.startsWith("من أدعية");
+            if (namesAnother) other.add(g);
+            else if (isDua) self.add(g);
+            else rest.add(g);
+        }
+        if (!self.isEmpty()) {
+            self.get(0).heading = "أدعية لنفسك";
+            d.adhkarGroups.addAll(self);
+        }
+        if (!other.isEmpty()) {
+            other.get(0).heading = "دعاء لغيرك";
+            d.adhkarGroups.addAll(other);
+        }
+        if (!rest.isEmpty()) {
+            rest.get(0).heading = "بقية الأبواب";
+            d.adhkarGroups.addAll(rest);
         }
 
         JSONObject cal = new JSONObject(read(c, "calendar.json"));

@@ -224,7 +224,8 @@ public class PageSwipeTest {
         ListView lv = (ListView) find(a.getWindow().getDecorView(), ListView.class);
         assertNotNull("the adhkar list is missing", lv);
         assertTrue("the adhkar list is empty", lv.getAdapter().getCount() > 0);
-        lv.performItemClick(lv.getChildAt(0), 0, lv.getAdapter().getItemId(0));
+        // row 0 is the "أذكار الصباح والمساء" heading; the set under it is the first row that opens
+        lv.performItemClick(lv.getChildAt(1), 1, lv.getAdapter().getItemId(1));
         ShadowLooper.idleMainLooper();
         assertEquals("an adhkar section opens", 4, intField(a, "screen"));
         a.onBackPressed();

@@ -926,7 +926,7 @@ public class MainActivity extends Activity {
         Button prev = navButton("السابقة");
         prev.setEnabled(page > 1);
         prev.setAlpha(page > 1 ? 1f : 0.35f);
-        prev.setOnClickListener(v -> showPage(page - 1));
+        prev.setOnClickListener(v -> openPage(page - 1));
         bottom.addView(prev);
         TextView num = new TextView(this);
         num.setText(arabicNumber(page));
@@ -937,7 +937,7 @@ public class MainActivity extends Activity {
         Button next = navButton("التالية");
         next.setEnabled(page < total);
         next.setAlpha(page < total ? 1f : 0.35f);
-        next.setOnClickListener(v -> showPage(page + 1));
+        next.setOnClickListener(v -> openPage(page + 1));
         bottom.addView(next);
 
         frame.addView(top, 0, new LinearLayout.LayoutParams(
@@ -965,17 +965,66 @@ public class MainActivity extends Activity {
             public Bitmap pageBitmap(int delta) { return neighbourPageBitmap(page + delta); }
 
             @Override
-            public void onPageTurn(int delta) { showPage(page + delta); }
+            public void onPageTurn(int delta) {
+                // Turn the page in the surface that asked for it. Rebuilding the screen from
+                // inside its own draw pass left the new view without touch, which is why the
+                // first swipe worked and the next one did nothing on a real phone.
+                openPage(page + delta);
+            }
         });
 
-        loadPageImage(pv);
-        decodeInBackground(page - 1);
-        decodeInBackground(page + 1);
+        pageView = pv;
+        pageWhere = where;
+        pageNum = num;
+        pagePrev = prev;
+        pageNext = next;
+        openPage(page);
         setContent(frame);
         showBars(!barsHidden);
     }
 
+    /**
+     * Opens a page in the reading surface that is already on screen: same view, same listeners,
+     * new plate. Everything a page turn needs, and nothing that detaches the view mid-draw.
+     */
+    private void openPage(int p) {
+        if (data == null || pageView == null) return;
+        int total = data.pageStart.length;
+        int next = Math.max(1, Math.min(total, p));
+        if (next != page) stopAudio();
+        page = next;
+        prefs.edit().putInt("page", page).apply();
+        loadInto(pageView, page);
+        if (pageWhere != null) {
+            pageWhere.setText("صفحة " + arabicNumber(page) + " من " + arabicNumber(total));
+        }
+        if (pageNum != null) pageNum.setText(arabicNumber(page));
+        if (pagePrev != null) {
+            pagePrev.setEnabled(page > 1);
+            pagePrev.setAlpha(page > 1 ? 1f : 0.35f);
+        }
+        if (pageNext != null) {
+            pageNext.setEnabled(page < total);
+            pageNext.setAlpha(page < total ? 1f : 0.35f);
+        }
+        // The cache is exactly this page's two neighbours. Anything else is stale, and keeping
+        // stale plates is what used to push the previous page out and leave that swipe dead.
+        synchronized (neighbourPages) {
+            java.util.Iterator<Integer> it = neighbourPages.keySet().iterator();
+            while (it.hasNext()) {
+                int k = it.next();
+                if (k != page - 1 && k != page + 1) it.remove();
+            }
+        }
+        decodeInBackground(page - 1);
+        decodeInBackground(page + 1);
+    }
+
     private View topBarRef, bottomBarRef;
+    /** The reading surface, built once and reused for every page turn. */
+    private PageView pageView;
+    private TextView pageWhere, pageNum;
+    private Button pagePrev, pageNext;
 
     /** Hide the chrome so the page is the whole screen. */
     public void setImmersive(boolean hide) {
@@ -1148,9 +1197,25 @@ public class MainActivity extends Activity {
             Bitmap ready = neighbourPages.get(p);
             if (ready != null) return ready;
         }
-        // not ready yet: ask for it and let the swipe resist until it is
-        decodeInBackground(p);
-        return null;
+        // Not ready yet: decode it now, on this thread. A swipe that the reader has already
+        // started must not be refused because a prefetch had not finished; a page decode is
+        // short, and the prefetch still covers the usual case.
+        Bitmap b = pageBitmap(p);
+        if (b != null && night) b = NightPlate.apply(b);
+        if (b != null) {
+            synchronized (neighbourPages) {
+                neighbourPages.put(p, b);
+                while (neighbourPages.size() > 4) {
+                    Integer drop = null;
+                    for (Integer k : neighbourPages.keySet()) {
+                        if (k != p && k != page - 1 && k != page + 1) { drop = k; break; }
+                    }
+                    if (drop == null) break;
+                    neighbourPages.remove(drop);
+                }
+            }
+        }
+        return b;
     }
 
     /** Decodes a page off the drawing thread and keeps it ready for the next swipe. */
@@ -1168,9 +1233,13 @@ public class MainActivity extends Activity {
                 decoding.remove(p);
                 if (b == null) return;
                 neighbourPages.put(p, b);
-                while (neighbourPages.size() > 2) {
-                    Integer any = neighbourPages.keySet().iterator().next();
-                    neighbourPages.remove(any);
+                while (neighbourPages.size() > 4) {
+                    Integer drop = null;
+                    for (Integer k : neighbourPages.keySet()) {
+                        if (k != page - 1 && k != page + 1) { drop = k; break; }
+                    }
+                    if (drop == null) break;
+                    neighbourPages.remove(drop);
                 }
             }
         }).start();
@@ -1191,12 +1260,12 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void loadPageImage(PageView pv) {
+    private void loadInto(PageView pv, int p) {
+        String name = p < 10 ? "00" + p : (p < 100 ? "0" + p : "" + p);
         try {
-            String name = page < 10 ? "00" + page : (page < 100 ? "0" + page : "" + page);
             Bitmap bmp = BitmapFactory.decodeStream(getAssets().open("pages/" + name + ".webp"));
             // night mode is a transform on the plate itself, so the page is dark, not just the chrome
-            if (night) bmp = NightPlate.apply(bmp);
+            if (night && bmp != null) bmp = NightPlate.apply(bmp);
             String js = readAsset("pages/" + name + ".json");
             JSONArray arr = new JSONArray(js);
             List<float[]> polys = new ArrayList<>();
@@ -1223,7 +1292,7 @@ public class MainActivity extends Activity {
                     0f, 0f, 0f, 0f, 0f);
             if (status != null) status.setText("");
         } catch (Exception e) {
-            status.setText("مش قادر أفتح الصفحة · جرّب تاني");
+            if (status != null) status.setText("مش قادر أفتح الصفحة · جرّب تاني");
         }
     }
 
@@ -1736,13 +1805,6 @@ public class MainActivity extends Activity {
     private void buildAdhkar() {
         screen = SCREEN_ADHKAR;
         headerAllowed = true;
-        final Map<Integer, List<Data.Dhikr>> byChapter = new LinkedHashMap<>();
-        for (Data.Dhikr k : data.adhkar) {
-            List<Data.Dhikr> l = byChapter.get(k.chapter);
-            if (l == null) { l = new ArrayList<>(); byChapter.put(k.chapter, l); }
-            l.add(k);
-        }
-        final List<Integer> keys = new ArrayList<>(byChapter.keySet());
 
         LinearLayout wrap = new LinearLayout(this);
         wrap.setOrientation(LinearLayout.VERTICAL);
@@ -1756,22 +1818,47 @@ public class MainActivity extends Activity {
         wrap.addView(heading);
 
         TextView note = new TextView(this);
-        note.setText(arabicNumber(data.adhkar.size()) + " ذكر في " + arabicNumber(keys.size())
-                + " بابًا · المصدر وترقيمه في «عن التطبيق والمصادر»");
+        note.setText(arabicNumber(data.adhkar.size()) + " ذكر · المصدر وترقيمه في «عن التطبيق والمصادر»");
         note.setTextSize(TypedValue.COMPLEX_UNIT_SP, chromeSp(11));
         note.setTextColor(MUTED);
         note.setPadding(dp(16), 0, dp(16), dp(6));
         wrap.addView(note);
 
+        // The list is built from the ordered groups in Data: morning, evening, for yourself,
+        // for other people, then the rest of the book. A heading row is a plain label, a row
+        // under it opens that set of dhikr.
+        final List<List<Data.Dhikr>> open = new ArrayList<>();
         List<String[]> rows = new ArrayList<>();
-        for (Integer key : keys) {
-            List<Data.Dhikr> l = byChapter.get(key);
-            String name = l.get(0).chapterAr == null || l.get(0).chapterAr.isEmpty()
-                    ? "الباب " + arabicNumber(key) : l.get(0).chapterAr;
-            rows.add(new String[]{name, arabicNumber(l.size()) + " ذكر", "", ""});
+        if (!data.adhkarGroups.isEmpty()) {
+            for (Data.AdhkarGroup g : data.adhkarGroups) {
+                if (g.heading != null) {
+                    rows.add(new String[]{g.heading, "", "h", ""});
+                }
+                rows.add(new String[]{g.title, arabicNumber(g.entries.size()) + " ذكر", "", ""});
+                open.add(g.entries);
+            }
+        } else {
+            Map<Integer, List<Data.Dhikr>> byChapter = new LinkedHashMap<>();
+            for (Data.Dhikr k : data.adhkar) {
+                List<Data.Dhikr> l = byChapter.get(k.chapter);
+                if (l == null) { l = new ArrayList<>(); byChapter.put(k.chapter, l); }
+                l.add(k);
+            }
+            for (Map.Entry<Integer, List<Data.Dhikr>> e : byChapter.entrySet()) {
+                List<Data.Dhikr> l = e.getValue();
+                String name = l.get(0).chapterAr == null || l.get(0).chapterAr.isEmpty()
+                        ? "الباب " + arabicNumber(e.getKey()) : l.get(0).chapterAr;
+                rows.add(new String[]{name, arabicNumber(l.size()) + " ذكر", "", ""});
+                open.add(l);
+            }
         }
         ListView lv = listOf(new CardAdapter(rows, false));
-        lv.setOnItemClickListener((p, v, pos, id) -> showChapter(byChapter.get(keys.get(pos))));
+        lv.setOnItemClickListener((p, v, pos, id) -> {
+            int idx = 0;
+            for (int i = 0; i < pos; i++) if (!"h".equals(rows.get(i)[2])) idx++;
+            if ("h".equals(rows.get(pos)[2])) return;   // a heading is a label, not a button
+            if (idx < open.size()) showChapter(open.get(idx));
+        });
         wrap.addView(lv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         setContent(wrap);
     }

@@ -149,7 +149,8 @@ public class ReleaseVerificationTest {
         ListView sets = (ListView) find(a.getWindow().getDecorView(), ListView.class);
         assertNotNull("the adhkar list is there", sets);
         assertTrue("it has sections", sets.getAdapter().getCount() > 10);
-        sets.performItemClick(sets.getChildAt(0), 0, sets.getAdapter().getItemId(0));
+        // row 0 is the "أذكار الصباح والمساء" heading; the set under it is row 1
+        sets.performItemClick(sets.getChildAt(1), 1, sets.getAdapter().getItemId(1));
         ShadowLooper.idleMainLooper();
         layout(a);
         assertEquals("a set opens", 4, intField(a, "screen"));
