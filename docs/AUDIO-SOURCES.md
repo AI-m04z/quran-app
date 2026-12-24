@@ -13,6 +13,24 @@
 | archive.org، `adhanABDULBASIT` (٣١ ملف) | مفيش ترخيص مذكور | **مينفعش** يتضمّن. |
 | hisnmuslim.com (تسجيلات الأذكار) | الأذكار بس، مفيش أذان | لا ينطبق. |
 
+## الملف اللي اتاخد فعلاً (الصوت الاحتياطي)
+
+- الملف: `android-app/audio-src/adhan-commons.ogg`
+- المصدر: https://upload.wikimedia.org/wikipedia/commons/1/16/Adhan_wiki.oga
+  (صفحة الملف: https://commons.wikimedia.org/wiki/File:Adhan_wiki.oga)
+- المؤلف: Jarih («عمل خاص»).
+- الرخصة: CC BY-SA 3.0 — https://creativecommons.org/licenses/by-sa/3.0/
+- التحقق من الرخصة: عبر API بتاع ويكيميديا كومنز (`prop=imageinfo&iiprop=extmetadata`)،
+  اللي رجّع `LicenseShortName: CC BY-SA 3.0` و`Artist: Jarih (Moi même)` و`Credit: Own work`.
+- الملف: 197,820 بايت، Ogg Vorbis، مونو، 22,050 هرتز، 26.56 ثانية،
+  sha256 `b42b66fd80c1c2fc9d53f5ee561e0761912e51d762ba1d22d7d909b5966a913e`.
+- نص الإسناد اللي لازم يظهر في «عن التطبيق»:
+  «تسجيل الأذان الاحتياطي: Jarih، ويكيميديا كومنز، رخصة CC BY-SA 3.0» مع رابط الصفحة
+  ورابط الرخصة.
+- ملاحظة على المشاركة بالمثل: الملف بيتوزّع زي ما هو من غير تعديل، فالرخصة بتتطلب ذكر
+  المؤلف والرخصة، وإن أي نسخة معدّلة من الصوت نفسه تتوزّع بنفس الرخصة. كود التطبيق مش
+  عمل مشتق من التسجيل.
+
 ## الأسئلة المفتوحة
 
 1. هل نضمّن تسجيل Commons (CC BY-SA 3.0) كصوت أذان بديل، مع ذكر المؤلف والرخصة في
