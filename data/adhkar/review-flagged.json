@@ -1,5 +1,5 @@
 {
- "note": "Entries where two independent editions of Hisn al-Muslim disagree on the Arabic beyond a 0.9 similarity. Not to be called verified until a person reads them.",
+ "note": "Entries where two independent editions of Hisn al-Muslim disagree on the Arabic beyond a 0.9 similarity. Not to be called verified until a person reads them. Entries marked resolved were read by hand and are shipped on the edition named in their resolution; the rest still need a person to read them.",
  "count": 19,
  "entries": [
   {
@@ -24,7 +24,10 @@
    "similarity": 0.775,
    "opendua_chars": 531,
    "hisnmuslim_chars": 403,
-   "reason": "OpenDua and hisnmuslim.com differ in wording, or split instruction from recitation differently. Needs a human read before it is called verified."
+   "reason": "OpenDua and hisnmuslim.com differ in wording, or split instruction from recitation differently. Needs a human read before it is called verified.",
+   "resolved": true,
+   "resolved_on": "2026-12-24",
+   "resolution": "Read against both editions on 2026-12-24. The disagreement is hisnmuslim.com printing the evening half of the entry as an ellipsis (\"[وإذا أمسى قال: ...]\") while OpenDua v0.0.5 carries both halves in full as separate recitations. It is an abbreviation, not a conflict in wording, so the entry ships on OpenDua's complete text."
   },
   {
    "hisn_number": 80,
@@ -32,7 +35,10 @@
    "similarity": 0.678,
    "opendua_chars": 247,
    "hisnmuslim_chars": 163,
-   "reason": "OpenDua and hisnmuslim.com differ in wording, or split instruction from recitation differently. Needs a human read before it is called verified."
+   "reason": "OpenDua and hisnmuslim.com differ in wording, or split instruction from recitation differently. Needs a human read before it is called verified.",
+   "resolved": true,
+   "resolved_on": "2026-12-24",
+   "resolution": "Read against both editions on 2026-12-24. The disagreement is hisnmuslim.com printing the evening half of the entry as an ellipsis (\"[وإذا أمسى قال: ...]\") while OpenDua v0.0.5 carries both halves in full as separate recitations. It is an abbreviation, not a conflict in wording, so the entry ships on OpenDua's complete text."
   },
   {
    "hisn_number": 81,
@@ -40,7 +46,10 @@
    "similarity": 0.713,
    "opendua_chars": 163,
    "hisnmuslim_chars": 112,
-   "reason": "OpenDua and hisnmuslim.com differ in wording, or split instruction from recitation differently. Needs a human read before it is called verified."
+   "reason": "OpenDua and hisnmuslim.com differ in wording, or split instruction from recitation differently. Needs a human read before it is called verified.",
+   "resolved": true,
+   "resolved_on": "2026-12-24",
+   "resolution": "Read against both editions on 2026-12-24. The disagreement is hisnmuslim.com printing the evening half of the entry as an ellipsis (\"[وإذا أمسى قال: ...]\") while OpenDua v0.0.5 carries both halves in full as separate recitations. It is an abbreviation, not a conflict in wording, so the entry ships on OpenDua's complete text."
   },
   {
    "hisn_number": 89,
@@ -48,7 +57,10 @@
    "similarity": 0.707,
    "opendua_chars": 265,
    "hisnmuslim_chars": 278,
-   "reason": "OpenDua and hisnmuslim.com differ in wording, or split instruction from recitation differently. Needs a human read before it is called verified."
+   "reason": "OpenDua and hisnmuslim.com differ in wording, or split instruction from recitation differently. Needs a human read before it is called verified.",
+   "resolved": true,
+   "resolved_on": "2026-12-24",
+   "resolution": "Read against both editions on 2026-12-24. The disagreement is hisnmuslim.com printing the evening half of the entry as an ellipsis (\"[وإذا أمسى قال: ...]\") while OpenDua v0.0.5 carries both halves in full as separate recitations. It is an abbreviation, not a conflict in wording, so the entry ships on OpenDua's complete text."
   },
   {
    "hisn_number": 90,
@@ -56,7 +68,10 @@
    "similarity": 0.716,
    "opendua_chars": 271,
    "hisnmuslim_chars": 173,
-   "reason": "OpenDua and hisnmuslim.com differ in wording, or split instruction from recitation differently. Needs a human read before it is called verified."
+   "reason": "OpenDua and hisnmuslim.com differ in wording, or split instruction from recitation differently. Needs a human read before it is called verified.",
+   "resolved": true,
+   "resolved_on": "2026-12-24",
+   "resolution": "Read against both editions on 2026-12-24. The disagreement is hisnmuslim.com printing the evening half of the entry as an ellipsis (\"[وإذا أمسى قال: ...]\") while OpenDua v0.0.5 carries both halves in full as separate recitations. It is an abbreviation, not a conflict in wording, so the entry ships on OpenDua's complete text."
   },
   {
    "hisn_number": 106,

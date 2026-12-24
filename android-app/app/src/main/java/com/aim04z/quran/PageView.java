@@ -426,13 +426,32 @@ public class PageView extends View {
         if (!animating) return;
         animating = false;
         pageOffset = animTo;
-        finishSettle();
+        // Asked for by name: the caller wants the turn done before it carries on.
+        finishSettle(false);
     }
 
-    private void finishSettle() {
-        int dir = animDir;
+    private void finishSettle() { finishSettle(true); }
+
+    /**
+     * @param afterFrame true when the animation ended inside onDraw. Turning the page means decoding
+     *     a plate and parsing its ayah metadata, and doing that from inside the draw pass stalls the
+     *     frame being drawn and leaves the surface without a redraw until the work finishes, so the
+     *     turn is handed to the next message loop turn. A caller that settles the turn explicitly is
+     *     outside the draw pass and gets it done immediately.
+     */
+    private void finishSettle(boolean afterFrame) {
+        final int dir = animDir;
+        final Pager p = pager;
         clearPaging();
-        if (dir != 0 && pager != null) pager.onPageTurn(dir);
+        if (dir == 0 || p == null) return;
+        if (!afterFrame) {
+            p.onPageTurn(dir);
+            return;
+        }
+        post(new Runnable() {
+            @Override
+            public void run() { p.onPageTurn(dir); }
+        });
     }
 
     /** Runs the swipe animation from onDraw, so it moves with the frames the screen draws. */
@@ -496,6 +515,14 @@ public class PageView extends View {
     @Override
     public boolean onTouchEvent(MotionEvent e) {
         if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            // A finger that lands while the last turn is still animating starts a new gesture. If
+            // the old animation were left running it would keep writing pageOffset from its own
+            // start and end values on every frame, so the drag under the finger would be overwritten
+            // sixty times a second and the page would look stuck: that is the "sometimes it hangs"
+            // the reader saw when swiping right and left again and again. Finish the turn that was
+            // already committed, then begin clean.
+            if (animating) settleTurnNow();
+            if (mode == MODE_PAGE) clearPaging();
             dragging = false;
             downX = e.getX();
             downY = e.getY();

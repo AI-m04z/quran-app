@@ -20,20 +20,27 @@ import org.robolectric.shadows.ShadowLooper;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /**
- * The adhkar order the reader asked for, checked against the shipped data: all of the morning
- * remembrances, then all of the evening ones, then the du'as for oneself, then the du'as for
- * other people, then the rest of the book. The morning and evening wordings come from the
- * source's own two recitations for each entry of chapter 27, not from a rewrite.
+ * The adhkar order he asked for, in his words: أذكار الصباح كاملة في قسم لوحدها، وأذكار المساء
+ * كاملة في قسم لوحدها، والدعاء للنفس الأول وبعده التحصين.
+ *
+ * 0.5.2 shipped three entries split into the morning and evening lists and thirteen in a third
+ * "said at both" bucket, which is not what he asked for and is why he said the lists were
+ * incomplete. Chapter 27 has 24 entries. Where the book gives one wording, the entry now appears in
+ * both lists with the book's own chapter title as its timing line; where it gives two wordings,
+ * each list gets its own. One entry is placed in the morning by the book's own instruction
+ * ("إذا أصبحَ"), so it is a morning dhikr and not an evening one.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 33, qualifiers = "w411dp-h891dp-xxhdpi")
 public class AdhkarOrderTest {
+
+    private static final int CHAPTER = 27;
+    private static final int MORNING_ONLY = 95;
 
     private MainActivity launch() throws Exception {
         Context app = RuntimeEnvironment.getApplication();
@@ -78,71 +85,105 @@ public class AdhkarOrderTest {
         return (List<Data.AdhkarGroup>) ((Data) field(a, "data")).adhkarGroups;
     }
 
-    @Test
-    public void theMorningAndEveningListsComeFirstAndCarryTheSourcesOwnWordings() throws Exception {
-        MainActivity a = launch();
-        List<Data.AdhkarGroup> g = groups(a);
-        assertTrue("the adhkar list has groups", g.size() > 3);
-        assertEquals("the morning list is first", "أذكار الصباح", g.get(0).title);
-        assertEquals("the evening list is second", "أذكار المساء", g.get(1).title);
-        assertEquals("under one heading", "أذكار الصباح والمساء", g.get(0).heading);
-        assertEquals("they hold the same entries", g.get(0).entries.size(), g.get(1).entries.size());
-        assertTrue("and there is at least one", g.get(0).entries.size() >= 1);
-        for (int i = 0; i < g.get(0).entries.size(); i++) {
-            Data.Dhikr m = g.get(0).entries.get(i), e = g.get(1).entries.get(i);
-            assertEquals("same dhikr in both lists", m.hisn, e.hisn);
-            assertTrue("the evening text is the evening wording: " + e.arabic,
-                    Data.plainArabic(e.arabic).contains("امس"));
-            assertFalse("and it is not a copy of the morning one", m.arabic.equals(e.arabic));
-        }
-    }
-
-    @Test
-    public void theEntriesWithOneWordingAppearOnceUnderAClearLabel() throws Exception {
-        MainActivity a = launch();
-        List<Data.AdhkarGroup> g = groups(a);
-        int bothAt = -1;
-        for (int i = 0; i < g.size(); i++) {
-            if ("أذكار تقال في الصباح والمساء".equals(g.get(i).title)) { bothAt = i; break; }
-        }
-        assertTrue("the entries said in both are their own labelled list", bothAt > 1);
-        assertEquals("the label is above them", "تقال في الصباح والمساء", g.get(bothAt).heading);
-        assertTrue("and it holds the rest of the chapter", g.get(bothAt).entries.size() >= 10);
-    }
-
-    @Test
-    public void theRestOfTheOrderIsYourselfThenOthersThenTheBook() throws Exception {
-        MainActivity a = launch();
-        List<Data.AdhkarGroup> g = groups(a);
-        int selfAt = -1;
-        for (int i = 0; i < g.size(); i++) if ("أدعية لنفسك".equals(g.get(i).heading)) { selfAt = i; break; }
-        assertTrue("the du'as for yourself come before the rest", selfAt > 0);
-        int othersAt = -1;
-        for (int i = 0; i < g.size(); i++) {
-            if ("دعاء لغيرك".equals(g.get(i).heading)) { othersAt = i; break; }
-        }
-        assertTrue("the du'as for other people come after them", othersAt > selfAt);
-        assertTrue("the du'a for the sick is in the set for other people", hasChapter(g, othersAt, 49));
-        assertTrue("the du'a for the dead is in the set for other people", hasChapter(g, othersAt, 55));
-        assertTrue("a du'a for yourself is not in that set", !hasChapter(g, othersAt, 35));
-
-        int restAt = -1;
-        for (int i = 0; i < g.size(); i++) {
-            if ("بقية الأبواب".equals(g.get(i).heading)) { restAt = i; break; }
-        }
-        assertTrue("the rest of the book comes last", restAt > othersAt);
-        assertEquals("the rest ends the list", g.size() - 1, lastIndex(g, restAt));
-    }
-
-    @Test
-    public void everyDhikrAppearsExactlyOnce() throws Exception {
-        MainActivity a = launch();
-        List<Data.AdhkarGroup> g = groups(a);
-        // A dhikr with a real evening wording is in both the morning and the evening list on
-        // purpose; everything else must appear exactly once. Nothing may appear three times, and
-        // the "said in both" list must not repeat anything from the morning and evening pair.
+    private int chapterCount(MainActivity a) throws Exception {
         Data d = (Data) field(a, "data");
-        Map<Integer, Integer> times = new java.util.HashMap<>();
+        int n = 0;
+        for (Data.Dhikr k : d.adhkar) if (k.chapter == CHAPTER) n++;
+        return n;
+    }
+
+    @Test
+    public void theMorningListIsTheWholeChapter() throws Exception {
+        MainActivity a = launch();
+        List<Data.AdhkarGroup> g = groups(a);
+        assertEquals("the morning list is first", "أذكار الصباح", g.get(0).title);
+        assertEquals("under the book's own heading", "أذكار الصباح والمساء", g.get(0).heading);
+        assertEquals("it holds every entry of the chapter, none left out",
+                chapterCount(a), g.get(0).entries.size());
+        assertTrue("and the chapter is not a short one", g.get(0).entries.size() >= 24);
+        for (Data.Dhikr k : g.get(0).entries) {
+            assertEquals("only chapter 27 is in the morning list", CHAPTER, k.chapter);
+            assertFalse("no card is empty: " + k.hisn, k.arabic.trim().isEmpty());
+        }
+    }
+
+    @Test
+    public void theEveningListIsTheWholeChapterExceptTheMorningOnlyEntry() throws Exception {
+        MainActivity a = launch();
+        List<Data.AdhkarGroup> g = groups(a);
+        assertEquals("the evening list is second", "أذكار المساء", g.get(1).title);
+        assertEquals("every entry of the chapter except the one the book puts in the morning",
+                chapterCount(a) - 1, g.get(1).entries.size());
+        boolean sawMorningOnly = false;
+        for (Data.Dhikr k : g.get(1).entries) {
+            assertEquals("only chapter 27 is in the evening list", CHAPTER, k.chapter);
+            if (k.hisn == MORNING_ONLY) sawMorningOnly = true;
+        }
+        assertFalse("the morning-only dhikr is not offered as an evening one", sawMorningOnly);
+    }
+
+    @Test
+    public void theEntryWithItsOwnEveningWordingCarriesThatWording() throws Exception {
+        MainActivity a = launch();
+        List<Data.AdhkarGroup> g = groups(a);
+        // 77, 78, 80, 81, 89 and 90 publish a separate evening recitation in the source
+        int[] split = {77, 78, 80, 81, 89, 90};
+        for (int hisn : split) {
+            Data.Dhikr m = find(g.get(0).entries, hisn), e = find(g.get(1).entries, hisn);
+            assertNotNull("entry " + hisn + " is in the morning list", m);
+            assertNotNull("entry " + hisn + " is in the evening list", e);
+            assertFalse("entry " + hisn + " has its own evening wording, not a copy",
+                    m.arabic.equals(e.arabic));
+            assertTrue("and that wording is the evening one: " + e.arabic,
+                    Data.plainArabic(e.arabic).contains("امس"));
+            assertFalse("it is not marked as shared", e.sharedWording);
+        }
+    }
+
+    @Test
+    public void theEntryWithOneWordingIsInBothListsAndSaysSo() throws Exception {
+        MainActivity a = launch();
+        List<Data.AdhkarGroup> g = groups(a);
+        // 75 is Ayat al-Kursi: one wording, said morning and evening
+        Data.Dhikr m = find(g.get(0).entries, 75), e = find(g.get(1).entries, 75);
+        assertNotNull(m);
+        assertNotNull("the shared dhikr is in the evening list too", e);
+        assertEquals("with the same wording", m.arabic, e.arabic);
+        assertTrue("and marked as said at both times", m.sharedWording);
+        assertEquals("the card says when, in the book's own words",
+                "أذكار الصباح والمساء", m.timing);
+        assertEquals("on the evening card too", "أذكار الصباح والمساء", e.timing);
+    }
+
+    @Test
+    public void theOrderIsMorningEveningSelfThenTahsin() throws Exception {
+        MainActivity a = launch();
+        List<Data.AdhkarGroup> g = groups(a);
+        assertEquals("morning first", "أذكار الصباح", g.get(0).title);
+        assertEquals("evening second", "أذكار المساء", g.get(1).title);
+        assertEquals("then the du'as for yourself", "الدعاء للنفس", g.get(2).heading);
+        int tahsinAt = -1;
+        for (int i = 0; i < g.size(); i++) {
+            if ("التحصين".equals(g.get(i).heading)) { tahsinAt = i; break; }
+        }
+        assertTrue("التحصين comes after the du'as for yourself", tahsinAt > 2);
+        for (int i = tahsinAt; i < g.size(); i++) {
+            assertTrue("التحصين is the last section: nothing follows it as its own heading",
+                    g.get(i).heading == null || "التحصين".equals(g.get(i).heading));
+        }
+        int selfAt = -1;
+        for (int i = 0; i < g.size(); i++) {
+            if ("الدعاء للنفس".equals(g.get(i).heading)) { selfAt = i; break; }
+        }
+        assertTrue("nothing but the two lists comes before الدعاء للنفس", selfAt == 2);
+    }
+
+    @Test
+    public void everyDhikrIsInTheListAndOnlyChapter27IsInBoth() throws Exception {
+        MainActivity a = launch();
+        List<Data.AdhkarGroup> g = groups(a);
+        Data d = (Data) field(a, "data");
+        Map<Integer, Integer> times = new HashMap<>();
         for (Data.AdhkarGroup gr : g) {
             for (Data.Dhikr k : gr.entries) {
                 Integer n = times.get(k.hisn);
@@ -150,17 +191,18 @@ public class AdhkarOrderTest {
             }
         }
         assertEquals("every dhikr in the book is in the list", d.adhkar.size(), times.size());
-        int twice = 0;
         for (Map.Entry<Integer, Integer> e : times.entrySet()) {
-            assertTrue("entry " + e.getKey() + " appears " + e.getValue() + " times",
-                    e.getValue() <= 2);
-            if (e.getValue() == 2) twice++;
+            Data.Dhikr k = null;
+            for (Data.Dhikr x : d.adhkar) if (x.hisn == e.getKey()) { k = x; break; }
+            assertNotNull(k);
+            int expected = (k.chapter == CHAPTER && k.hisn != MORNING_ONLY) ? 2 : 1;
+            assertEquals("entry " + e.getKey() + " (chapter " + k.chapter + ")",
+                    expected, (int) e.getValue());
         }
-        assertEquals("only the split entries appear twice", g.get(0).entries.size(), twice);
     }
 
     @Test
-    public void theListShowsTheHeadingsAndOpeningOneShowsTheSet() throws Exception {
+    public void theCardCarriesTheDuAaTheTimingAndTheReferenceAndNoPlaceholder() throws Exception {
         MainActivity a = launch();
         call(a, "showTab", new Class<?>[]{int.class}, 1);
         View root = a.getWindow().getDecorView();
@@ -169,33 +211,39 @@ public class AdhkarOrderTest {
         root.layout(0, 0, 1080, 2340);
         ShadowLooper.idleMainLooper();
         ListView lv = (ListView) find(root, ListView.class);
-        assertNotNull("the adhkar list is missing", lv);
-        assertTrue("the list is empty", lv.getAdapter().getCount() > 5);
-        // row 0 is the heading: it must not open anything
-        lv.performItemClick(lv.getChildAt(0), 0, lv.getAdapter().getItemId(0));
-        ShadowLooper.idleMainLooper();
-        assertEquals("a heading is a label, not a screen", 3, (int) intField(a, "screen"));
-        // row 1 is the morning and evening set
+        assertNotNull(lv);
+        // row 0 is the heading, row 1 the morning set
         lv.performItemClick(lv.getChildAt(1), 1, lv.getAdapter().getItemId(1));
         ShadowLooper.idleMainLooper();
-        assertEquals("the set opens", 4, (int) intField(a, "screen"));
+        root = a.getWindow().getDecorView();
+        root.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(2340, View.MeasureSpec.EXACTLY));
+        root.layout(0, 0, 1080, 2340);
+        ShadowLooper.idleMainLooper();
+        assertTrue("the timing line is on the card",
+                hasText(root, "وقت القول · أذكار الصباح والمساء"));
+        assertTrue("the reference is on the card", hasText(root, "حصن المسلم"));
+        assertFalse("no 'why was it said' question any more", hasText(root, "ده اتقال ليه؟"));
+        assertFalse("and no apology for a missing reason", hasText(root, "المصدر ماذكرش"));
+        assertFalse("no placeholder for a missing narration", hasText(root, "لا يوجد"));
     }
 
-    private boolean hasChapter(List<Data.AdhkarGroup> g, int from, int chapter) {
-        for (int i = from; i < g.size(); i++) {
-            if (i > from && g.get(i).heading != null) break;
-            for (Data.Dhikr k : g.get(i).entries) if (k.chapter == chapter) return true;
+    private Data.Dhikr find(List<Data.Dhikr> l, int hisn) {
+        for (Data.Dhikr k : l) if (k.hisn == hisn) return k;
+        return null;
+    }
+
+    private boolean hasText(View v, String needle) {
+        if (v instanceof android.widget.TextView) {
+            CharSequence t = ((android.widget.TextView) v).getText();
+            if (t != null && t.toString().contains(needle)) return true;
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                if (hasText(g.getChildAt(i), needle)) return true;
+            }
         }
         return false;
-    }
-
-    private int lastIndex(List<Data.AdhkarGroup> g, int from) {
-        int last = from;
-        for (int i = from; i < g.size(); i++) if (g.get(i).heading == null) last = i;
-        return last;
-    }
-
-    private Object intField(Object a, String name) throws Exception {
-        return field(a, name);
     }
 }

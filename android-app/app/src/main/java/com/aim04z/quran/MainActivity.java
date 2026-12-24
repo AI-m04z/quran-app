@@ -292,6 +292,7 @@ public class MainActivity extends Activity {
                                 AdhanService.channels(MainActivity.this);
                                 AdhanSchedule.scheduleNext(MainActivity.this);
                                 showTab(pendingTab);
+                                refreshCalendar();
                                 status.setText(arabicNumber(d.surahs.size()) + " سورة · "
                                         + arabicNumber(d.ayahTotal) + " آية · "
                                         + arabicNumber(d.adhkar.size()) + " ذكر من " + arabicNumber(d.adhkarTotal));
@@ -1023,15 +1024,12 @@ public class MainActivity extends Activity {
             pageNext.setEnabled(page < total);
             pageNext.setAlpha(page < total ? 1f : 0.35f);
         }
-        // The cache is exactly this page's two neighbours. Anything else is stale, and keeping
-        // stale plates is what used to push the previous page out and leave that swipe dead.
-        synchronized (neighbourPages) {
-            java.util.Iterator<Integer> it = neighbourPages.keySet().iterator();
-            while (it.hasNext()) {
-                int k = it.next();
-                if (k != page - 1 && k != page + 1) it.remove();
-            }
-        }
+        // Keep a few plates, not only this page's two neighbours. Swiping right and left again
+        // and again asks for the same handful of pages over and over; dropping everything but the
+        // immediate neighbours on every turn meant the page the finger had just left was thrown
+        // away and had to be decoded on the drawing thread on the way back, which is what made the
+        // gesture stall. The trim below keeps six and never drops the page or either neighbour.
+        trimNeighbourPages(page);
         decodeInBackground(page - 1);
         decodeInBackground(page + 1);
     }
@@ -1063,6 +1061,21 @@ public class MainActivity extends Activity {
      * Asks the public releases API, once, whether a newer version exists. Offline, slow or
      * unexpected answers change nothing and show nothing.
      */
+    /**
+     * Asks the published calendar file for the current dates and, if they changed, reloads them and
+     * redraws the occasions screen. Offline or a bad reply changes nothing and says nothing.
+     */
+    private void refreshCalendar() {
+        CalendarSync.refresh(this, body -> {
+            try {
+                Data d = Data.load(this);
+                data.occurrences = d.occurrences;
+                data.calendarLive = d.calendarLive;
+                if (screen == SCREEN_DAYS) buildDays();
+            } catch (Exception ignored) { }
+        });
+    }
+
     private void checkForUpdate() {
         final String installed = installedVersion();
         UpdateCheck.check(this, installed, this::offerUpdate);
@@ -1232,7 +1245,8 @@ public class MainActivity extends Activity {
      * The pages either side of this one, decoded away from the drawing thread so the first frame
      * of a swipe is not a stall. Two at most: the page before and the page after.
      */
-    private final java.util.Map<Integer, Bitmap> neighbourPages = new java.util.HashMap<>();
+    private final java.util.Map<Integer, Bitmap> neighbourPages =
+            new java.util.LinkedHashMap<Integer, Bitmap>();
     private final java.util.Set<Integer> decoding = new java.util.HashSet<>();
 
     private Bitmap neighbourPageBitmap(int p) {
@@ -1249,17 +1263,8 @@ public class MainActivity extends Activity {
         Bitmap b = pageBitmap(p);
         if (b != null && night) b = NightPlate.apply(b);
         if (b != null) {
-            synchronized (neighbourPages) {
-                neighbourPages.put(p, b);
-                while (neighbourPages.size() > 4) {
-                    Integer drop = null;
-                    for (Integer k : neighbourPages.keySet()) {
-                        if (k != p && k != page - 1 && k != page + 1) { drop = k; break; }
-                    }
-                    if (drop == null) break;
-                    neighbourPages.remove(drop);
-                }
-            }
+            synchronized (neighbourPages) { neighbourPages.put(p, b); }
+            trimNeighbourPages(page);
         }
         return b;
     }
@@ -1275,20 +1280,28 @@ public class MainActivity extends Activity {
         new Thread(() -> {
             Bitmap b = pageBitmap(p);
             if (b != null && dark) b = NightPlate.apply(b);
+            if (b == null) {
+                synchronized (neighbourPages) { decoding.remove(p); }
+                return;
+            }
             synchronized (neighbourPages) {
                 decoding.remove(p);
-                if (b == null) return;
                 neighbourPages.put(p, b);
-                while (neighbourPages.size() > 4) {
-                    Integer drop = null;
-                    for (Integer k : neighbourPages.keySet()) {
-                        if (k != page - 1 && k != page + 1) { drop = k; break; }
-                    }
-                    if (drop == null) break;
-                    neighbourPages.remove(drop);
-                }
             }
+            trimNeighbourPages(page);
         }).start();
+    }
+
+    /** Keeps a small window of prepared pages, never the one on screen or either neighbour. */
+    private void trimNeighbourPages(int keep) {
+        synchronized (neighbourPages) {
+            java.util.Iterator<Integer> it = neighbourPages.keySet().iterator();
+            while (neighbourPages.size() > 6 && it.hasNext()) {
+                int k = it.next();
+                if (k == keep || k == keep - 1 || k == keep + 1) continue;
+                it.remove();
+            }
+        }
     }
 
     /** Drops the prepared pages, because day and night plates are not interchangeable. */
@@ -1309,9 +1322,15 @@ public class MainActivity extends Activity {
     private void loadInto(PageView pv, int p) {
         String name = p < 10 ? "00" + p : (p < 100 ? "0" + p : "" + p);
         try {
-            Bitmap bmp = BitmapFactory.decodeStream(getAssets().open("pages/" + name + ".webp"));
-            // night mode is a transform on the plate itself, so the page is dark, not just the chrome
-            if (night && bmp != null) bmp = NightPlate.apply(bmp);
+            // The plate was very likely decoded already for the swipe that brought us here. Use
+            // that bitmap instead of decoding the same WebP again on the drawing thread.
+            Bitmap bmp = null;
+            synchronized (neighbourPages) { bmp = neighbourPages.get(p); }
+            if (bmp == null) {
+                bmp = BitmapFactory.decodeStream(getAssets().open("pages/" + name + ".webp"));
+                // night mode is a transform on the plate itself, so the page is dark, not just the chrome
+                if (night && bmp != null) bmp = NightPlate.apply(bmp);
+            }
             String js = readAsset("pages/" + name + ".json");
             JSONArray arr = new JSONArray(js);
             List<float[]> polys = new ArrayList<>();
@@ -1354,9 +1373,12 @@ public class MainActivity extends Activity {
         return new float[]{1063f, 1520f, 0f, 0f, 1063f};
     }
 
+    private JSONObject viewBoxAll = null;
+
     private float[] viewBox(String name) {
         try {
-            JSONObject all = new JSONObject(readAsset("pages/viewbox.json"));
+            if (viewBoxAll == null) viewBoxAll = new JSONObject(readAsset("pages/viewbox.json"));
+            JSONObject all = viewBoxAll;
             JSONArray v = all.optJSONArray(name);
             if (v != null && v.length() == 4) {
                 return new float[]{(float) v.getDouble(0), (float) v.getDouble(1),
@@ -1948,15 +1970,27 @@ public class MainActivity extends Activity {
             body.setPadding(0, 0, 0, 0);
             card.addView(body);
 
-            // "ده اتقال ليه؟" answered from the source itself, or said plainly when it is silent.
-            TextView why = new TextView(this);
-            why.setText(k.reason != null && !k.reason.isEmpty()
-                    ? "ده اتقال ليه؟ · " + k.reason + "\n(المصدر: " + k.reasonSource + ")"
-                    : "ده اتقال ليه؟ · المصدر ماذكرش سبب");
-            why.setTextSize(TypedValue.COMPLEX_UNIT_SP, chromeSp(12));
-            why.setTextColor(MUTED);
-            why.setPadding(0, dp(9), 0, 0);
-            card.addView(why);
+            // When it is said, in the source's own words, and only when the source says. No
+            // placeholder and no apology: an entry the source leaves silent simply has no line.
+            if (k.timing != null && !k.timing.isEmpty()) {
+                TextView when = new TextView(this);
+                when.setText("وقت القول · " + k.timing);
+                when.setTextSize(TypedValue.COMPLEX_UNIT_SP, chromeSp(12));
+                when.setTextColor(MUTED);
+                when.setPadding(0, dp(9), 0, 0);
+                card.addView(when);
+            }
+
+            // The narration, where the source publishes one, exactly as published. Most entries
+            // have none, and those cards carry the du'a, the timing line and the reference only.
+            if (k.narration != null && !k.narration.isEmpty()) {
+                TextView narr = new TextView(this);
+                narr.setText(k.narration);
+                narr.setTextSize(TypedValue.COMPLEX_UNIT_SP, chromeSp(12));
+                narr.setTextColor(MUTED);
+                narr.setPadding(0, dp(8), 0, 0);
+                card.addView(narr);
+            }
 
             if (!k.repeatText.isEmpty()) {
                 TextView r = new TextView(this);
@@ -2630,7 +2664,9 @@ public class MainActivity extends Activity {
         col.setPadding(dp(12), dp(10), dp(12), dp(28));
 
         TextView note = new TextView(this);
-        note.setText("المتوقع محسوب · والمؤكد بس اللي دار الإفتاء أعلنته");
+        note.setText(data.calendarLive
+                ? "الأحدث اللي نزل من النت · المتوقع محسوب · والمؤكد بس اللي دار الإفتاء أعلنته"
+                : "المتوقع محسوب · والمؤكد بس اللي دار الإفتاء أعلنته");
         note.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(11));
         note.setTextColor(MUTED);
         note.setPadding(dp(6), dp(6), dp(6), dp(8));

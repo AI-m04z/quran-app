@@ -6,10 +6,14 @@ import android.content.Context;
  * Which recording the adhan and the iqama use.
  *
  * The owner chose the recordings and accepted that the muezzin recordings carry no licence that
- * allows redistribution; the position is written down in docs/AUDIO-SOURCES.md. The Wikimedia
- * recording (CC BY-SA 3.0) is the one that is licensed, and it is the fallback that always works
- * with no network. A fresh install always has sound: the default is a recording that ships in
- * the APK.
+ * allows redistribution; the position is written down in docs/AUDIO-SOURCES.md. He then asked for
+ * the list to be cut down to the ones he actually wants: two adhans (the Haram, and al-Afasy for
+ * fajr) and one iqama (the Haram). The Wikimedia recording that used to be a third choice is gone
+ * from the app and from the APK, so there is no unlicensed-or-licensed mix to explain in the UI.
+ *
+ * Every choice is a recording that ships in the APK, so a fresh install always has sound and never
+ * needs the network. An unknown or stale preference falls back to the first choice rather than to
+ * silence.
  */
 public class AdhanSounds {
 
@@ -18,18 +22,16 @@ public class AdhanSounds {
     public static final String PREF_IQAMA_DELAY = "iqamaDelay";
 
     /** Adhan choices, in the order the settings show them. */
-    public static final String[] ADHAN_KEYS = {"imadi", "alafasy", "commons"};
+    public static final String[] ADHAN_KEYS = {"imadi", "alafasy"};
     public static final String[] ADHAN_LABELS = {
             "أحمد العمادي (الحرم)",
             "مشاري العفاسي (أذان الفجر)",
-            "تسجيل ويكيميديا",
     };
 
     /** Iqama choices. */
-    public static final String[] IQAMA_KEYS = {"makkah", "commons"};
+    public static final String[] IQAMA_KEYS = {"makkah"};
     public static final String[] IQAMA_LABELS = {
             "إقامة الحرم: فاروق حضراوي",
-            "تسجيل ويكيميديا",
     };
 
     /** Minutes after the adhan at which the iqama sounds. 0 turns it off. */
@@ -65,17 +67,15 @@ public class AdhanSounds {
         c.getSharedPreferences("quran", Context.MODE_PRIVATE).edit().putInt(PREF_IQAMA_DELAY, minutes).apply();
     }
 
-    /** The adhan recording for a key. An unknown key falls back to the licensed one. */
+    /** The adhan recording for a key. An unknown key falls back to the first choice. */
     public static int adhanRes(String key) {
-        if ("imadi".equals(key)) return R.raw.adhan_imadi;
         if ("alafasy".equals(key)) return R.raw.adhan_alafasy;
-        return R.raw.adhan_commons;
+        return R.raw.adhan_imadi;
     }
 
-    /** The iqama recording for a key. An unknown key falls back to the licensed one. */
+    /** The iqama recording for a key. There is one, so every key resolves to it. */
     public static int iqamaRes(String key) {
-        if ("makkah".equals(key)) return R.raw.iqama_makkah;
-        return R.raw.adhan_commons;
+        return R.raw.iqama_makkah;
     }
 
     public static int adhanRes(Context c) { return adhanRes(adhanKey(c)); }

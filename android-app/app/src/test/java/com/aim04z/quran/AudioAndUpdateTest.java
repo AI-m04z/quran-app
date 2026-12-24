@@ -55,25 +55,51 @@ public class AudioAndUpdateTest {
     }
 
     @Test
-    public void theLicensedRecordingShipsAndIsReachableFromSettings() throws Exception {
-        // the one recording whose licence was read: it must be in the APK and selectable
-        assertTrue("the CC BY-SA recording ships", size(R.raw.adhan_commons) > 100_000);
-        AdhanSounds.setAdhanKey(app(), "commons");
-        assertEquals("picking it sticks", "commons", AdhanSounds.adhanKey(app()));
-        assertEquals(R.raw.adhan_commons, AdhanSounds.adhanRes(app()));
-        AdhanSounds.setAdhanKey(app(), "imadi");
+    public void theChoicesAreOnlyTheOnesHeAskedFor() {
+        // His words: keep the Haram and al-Afasy for the adhan, and drop the second sound from the
+        // adhan and the iqama. Two adhans, one iqama, nothing else in the picker.
+        assertEquals("two adhan choices", 2, AdhanSounds.ADHAN_KEYS.length);
+        assertEquals("imadi", AdhanSounds.ADHAN_KEYS[0]);
+        assertEquals("alafasy", AdhanSounds.ADHAN_KEYS[1]);
+        assertEquals("and a label for each", 2, AdhanSounds.ADHAN_LABELS.length);
+        assertEquals("one iqama choice", 1, AdhanSounds.IQAMA_KEYS.length);
+        assertEquals("makkah", AdhanSounds.IQAMA_KEYS[0]);
+        assertEquals("and its label", 1, AdhanSounds.IQAMA_LABELS.length);
+        for (String k : AdhanSounds.ADHAN_KEYS) {
+            assertTrue("the dropped recording is not a choice: " + k, !"commons".equals(k));
+        }
+        for (String k : AdhanSounds.IQAMA_KEYS) {
+            assertTrue("the dropped recording is not an iqama choice: " + k, !"commons".equals(k));
+        }
     }
 
     @Test
-    public void anUnknownOrEmptyChoiceFallsBackToTheLicensedRecording() {
-        assertEquals("an unknown adhan key falls back to the licensed one",
-                R.raw.adhan_commons, AdhanSounds.adhanRes("something-else"));
-        assertEquals("and so does an unknown iqama key",
-                R.raw.adhan_commons, AdhanSounds.iqamaRes("nope"));
-        assertEquals("the muezzin choices resolve to their own files",
-                R.raw.adhan_imadi, AdhanSounds.adhanRes("imadi"));
+    public void everyChoiceResolvesToARecordingThatShips() throws Exception {
+        for (int i = 0; i < AdhanSounds.ADHAN_KEYS.length; i++) {
+            assertTrue("adhan " + AdhanSounds.ADHAN_KEYS[i] + " is in the APK",
+                    size(AdhanSounds.adhanRes(AdhanSounds.ADHAN_KEYS[i])) > 200_000);
+        }
+        for (String k : AdhanSounds.IQAMA_KEYS) {
+            assertTrue("iqama " + k + " is in the APK", size(AdhanSounds.iqamaRes(k)) > 200_000);
+        }
+    }
+
+    @Test
+    public void aStaleChoiceFromAnOlderVersionFallsBackInsteadOfGoingSilent() {
+        // 0.5.2 offered "commons"; anyone who picked it must still hear an adhan after the upgrade.
+        AdhanSounds.setAdhanKey(app(), "commons");
+        assertEquals("a stored third choice resolves to the first recording",
+                R.raw.adhan_imadi, AdhanSounds.adhanRes(app()));
+        assertEquals("and the stored value is read as the first choice", "imadi",
+                AdhanSounds.adhanKey(app()));
+        AdhanSounds.setIqamaKey(app(), "commons");
+        assertEquals(R.raw.iqama_makkah, AdhanSounds.iqamaRes(app()));
+        assertEquals("makkah", AdhanSounds.iqamaKey(app()));
+        assertEquals("an unknown adhan key falls back to the first recording",
+                R.raw.adhan_imadi, AdhanSounds.adhanRes("something-else"));
+        assertEquals("and an unknown iqama key resolves to the only iqama",
+                R.raw.iqama_makkah, AdhanSounds.iqamaRes("nope"));
         assertEquals(R.raw.adhan_alafasy, AdhanSounds.adhanRes("alafasy"));
-        assertEquals(R.raw.iqama_makkah, AdhanSounds.iqamaRes("makkah"));
     }
 
     @Test

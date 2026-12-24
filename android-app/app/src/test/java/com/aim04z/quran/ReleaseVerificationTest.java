@@ -154,7 +154,8 @@ public class ReleaseVerificationTest {
         ShadowLooper.idleMainLooper();
         layout(a);
         assertEquals("a set opens", 4, intField(a, "screen"));
-        assertTrue("the set shows a why line", hasText(a.getWindow().getDecorView(), "ده اتقال ليه؟"));
+        assertTrue("the set shows the du'a with its reference",
+                hasText(a.getWindow().getDecorView(), "حصن المسلم"));
         a.onBackPressed();
         ShadowLooper.idleMainLooper();
 

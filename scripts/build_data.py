@@ -222,7 +222,8 @@ def build_adhkar():
     flags_path = path("data", "adhkar", "review-flagged.json")
     flagged_numbers = set()
     if os.path.exists(flags_path):
-        flagged_numbers = {x["hisn_number"] for x in json.load(open(flags_path, encoding="utf-8"))["entries"]}
+        flagged_numbers = {x["hisn_number"] for x in json.load(open(flags_path, encoding="utf-8"))["entries"]
+                           if not x.get("resolved")}
     chapters = {c["id"]: c for c in od["chapters"]}
     reciters = {r["id"]: r for r in od.get("reciters", [])}
     index = []

@@ -37,16 +37,26 @@ public class Data {
     public static class Dhikr {
         public int hisn;
         public int chapter;
-        public String chapterTitle, chapterAr, title, arabic, reason, reasonSource, reference, repeatText, gradingNote;
+        public String chapterTitle, chapterAr, title, arabic, reference, repeatText, gradingNote;
+        /**
+         * When the dhikr is said, in the source's own words, or empty when the source does not say.
+         * Nothing is written here by the app.
+         */
+        public String timing = "";
+        /** The source's own narration, where it publishes one. Empty when it does not. */
+        public String narration = "";
         /** Chapter 27 publishes a morning wording and an evening wording for the same entry. */
         public String arabicMorning = "", arabicEvening = "";
+        /** True when the book gives one wording and it is said at both times. */
+        public boolean sharedWording = false;
 
         public Dhikr withArabic(String a) {
             Dhikr k = new Dhikr();
             k.hisn = hisn; k.chapter = chapter; k.chapterTitle = chapterTitle; k.chapterAr = chapterAr;
-            k.title = title; k.arabic = a; k.reason = reason; k.reasonSource = reasonSource;
+            k.title = title; k.arabic = a; k.timing = timing; k.narration = narration;
             k.reference = reference; k.repeatText = repeatText; k.gradingNote = gradingNote;
             k.arabicMorning = arabicMorning; k.arabicEvening = arabicEvening;
+            k.sharedWording = sharedWording;
             return k;
         }
     }
@@ -92,6 +102,8 @@ public class Data {
     public String methodName = "";
     public String editionTitle = "";
     public String adhkarSource = "";
+    /** True when the occasions came from a fetched copy rather than the file bundled in the APK. */
+    public boolean calendarLive = false;
     public double fajrAngle = 19.5;
     public double ishaAngle = 17.5;
     public int adhkarTotal = 0;
@@ -175,38 +187,53 @@ public class Data {
             }
             k.title = o.optString("title");
             if (arSections != null) k.chapterAr = arSections.optString(String.valueOf(k.chapter), "");
-            if (arReasons != null) {
-                JSONObject r = arReasons.optJSONObject(String.valueOf(k.hisn));
-                if (r != null) {
-                    k.reason = r.optString("text", "");
-                    k.reasonSource = r.optString("source", "");
-                }
-            }
+            // When it is said, and the narration, both exactly as the source publishes them. An
+            // entry the source leaves silent on either gets an empty string, and the card shows no
+            // line at all: no placeholder, no "the source did not say".
+            k.timing = arabicOf(o.optJSONArray("instructions"));
+            k.narration = arabicOf(o.optJSONArray("narrations"));
             StringBuilder sb = new StringBuilder();
             StringBuilder sbM = new StringBuilder(), sbE = new StringBuilder();
+            List<String> items = new ArrayList<>();
+            boolean hasEveningWording = false;
             JSONArray rec = o.optJSONArray("recitation");
             if (rec != null) {
                 for (int j = 0; j < rec.length(); j++) {
                     String item = rec.getJSONObject(j).optString("arabic");
                     if (j > 0) sb.append("\n\n");
                     sb.append(item);
-                    if (k.chapter == 27) {
-                        String plain = plainArabic(item);
-                        boolean isMorning = plain.contains("اصبح");
-                        boolean isEvening = plain.contains("امس");
-                        if (isMorning || !isEvening) {
-                            if (sbM.length() > 0) sbM.append("\n\n");
-                            sbM.append(item);
-                        }
-                        if (isEvening || !isMorning) {
-                            if (sbE.length() > 0) sbE.append("\n\n");
-                            sbE.append(item);
-                        }
-                    }
+                    if (k.chapter == 27) items.add(item);
+                }
+            }
+            if (k.chapter == 27) {
+                // Where the book gives the two times, it gives them as two recitations in one
+                // entry, morning first and evening second: "أصبحنا وأصبح الملك لله..." then
+                // "أمسينا وأمسى الملك لله...". The order is what tells them apart, not a keyword:
+                // entry 78's two wordings each mention both words ("اللهم بك أصبحنا وبك أمسينا" and
+                // the same reversed), so matching on "أصبح" put both of them in both lists.
+                if (items.size() >= 2) {
+                    sbM.setLength(0);
+                    sbE.setLength(0);
+                    sbM.append(items.get(0));
+                    sbE.append(items.get(1));
+                    hasEveningWording = !items.get(0).equals(items.get(1));
+                } else if (items.size() == 1) {
+                    sbM.setLength(0);
+                    sbE.setLength(0);
+                    sbM.append(items.get(0));
+                    sbE.append(items.get(0));
                 }
             }
             k.arabicMorning = sbM.toString();
             k.arabicEvening = sbE.toString();
+            k.sharedWording = k.chapter == 27 && !hasEveningWording;
+            if (k.chapter == 27 && k.sharedWording && k.timing.isEmpty()) {
+                // The book's own chapter title is the statement that these are said at both times.
+                // Only when the entry carries no instruction of its own: entry 95 says "إذا أصبحَ",
+                // and that is the source's own timing, so it is kept as it is.
+                String both = arSections == null ? "" : arSections.optString("27", "");
+                if (!both.isEmpty()) k.timing = both;
+            }
             if (sb.length() == 0) {
                 // Some entries carry no du'a of their own: the source states the act to do in its
                 // instruction instead. Showing that is right; showing an empty card is not.
@@ -226,86 +253,60 @@ public class Data {
             d.adhkar.add(k);
         }
 
-        // The order the reader asked for: the morning remembrances first, then the evening ones,
-        // then the du'as said for oneself, then the ones said for other people, then the rest of
-        // the book. Hisn al-Muslim publishes morning and evening as one chapter, but it gives the
-        // two wordings as separate recitations inside each entry ("أصبحنا ..." / "أمسينا ..."), so
-        // the split follows the source's own text instead of a guess. An entry with a single
-        // wording is used in both lists, which is what the book means by it.
+        // The order the reader asked for, in his own words: أذكار الصباح كاملة في قسم لوحدها،
+        // وأذكار المساء كاملة في قسم لوحدها، والدعاء للنفس الأول وبعده التحصين. So: the whole
+        // morning chapter, the whole evening chapter, the du'as said for oneself, and then
+        // everything else (including the du'as said for other people) under التحصين.
+        //
+        // Chapter 27 publishes the two times as separate recitations inside one entry. Where it
+        // gives one wording only, that wording is said at both times, so the entry goes into both
+        // lists with the book's own chapter title as its timing line. Where it gives a morning
+        // wording and a separate evening one, each list gets its own wording. Nothing is written
+        // by the app and nothing is duplicated into a third bucket.
         List<Dhikr> morning = new ArrayList<>(), evening = new ArrayList<>();
         Map<Integer, List<Dhikr>> byChapter = new LinkedHashMap<>();
         for (Dhikr k : d.adhkar) {
             List<Dhikr> l = byChapter.get(k.chapter);
             if (l == null) { l = new ArrayList<>(); byChapter.put(k.chapter, l); }
             l.add(k);
-            if (k.chapter == 27) {
-                if (!k.arabicMorning.isEmpty()) morning.add(k.withArabic(k.arabicMorning));
-                if (!k.arabicEvening.isEmpty()) evening.add(k.withArabic(k.arabicEvening));
+        }
+        List<Dhikr> chapter27 = byChapter.get(27);
+        if (chapter27 != null) {
+            for (Dhikr k : chapter27) {
+                String m = k.arabicMorning.isEmpty() ? k.arabic : k.arabicMorning;
+                Dhikr mk = k.withArabic(m);
+                morning.add(mk);
+                // The book places one entry in the morning only, in its own instruction
+                // ("إذا أصبحَ"). It is not an evening dhikr, so it is not in the evening list.
+                boolean morningOnly = !k.timing.isEmpty()
+                        && plainArabic(k.timing).contains("اصبح")
+                        && k.arabicEvening.equals(k.arabicMorning);
+                if (morningOnly) continue;
+                String e = k.arabicEvening.isEmpty() ? m : k.arabicEvening;
+                evening.add(k.withArabic(e));
             }
         }
-        // The book publishes morning and evening as one chapter. Where the evening wording really
-        // differs, the published text carries it inside a bracket that begins «وإذا أمسى قال», and
-        // scripts/build_adhkar_evening.py extracts those sentences verbatim into
-        // assets/adhkar-evening.json. Only entries with such a wording get a place in both lists;
-        // the rest are said the same morning and evening, so they appear once, under a label that
-        // says so. Nothing is duplicated and no evening wording is written by hand.
-        Map<Integer, String> eveningText = new java.util.HashMap<>();
-        try {
-            JSONObject ev = new JSONObject(read(c, "adhkar-evening.json"));
-            JSONObject e = ev.optJSONObject("entries");
-            if (e != null) {
-                java.util.Iterator<String> it = e.keys();
-                while (it.hasNext()) {
-                    String key = it.next();
-                    JSONArray parts = e.optJSONArray(key);
-                    StringBuilder b = new StringBuilder();
-                    for (int i = 0; parts != null && i < parts.length(); i++) {
-                        if (b.length() > 0) b.append("\n\n");
-                        b.append(parts.optString(i));
-                    }
-                    if (b.length() > 0) eveningText.put(Integer.parseInt(key), b.toString());
-                }
-            }
-        } catch (Exception ignored) { }
-        List<Dhikr> splitMorning = new ArrayList<>(), splitEvening = new ArrayList<>(), both = new ArrayList<>();
-        if (byChapter.containsKey(27)) {
-            for (Dhikr k : byChapter.get(27)) {
-                String eve = eveningText.get(k.hisn);
-                if (eve != null) {
-                    splitMorning.add(k);
-                    splitEvening.add(k.withArabic(eve));
-                } else {
-                    both.add(k);
-                }
-            }
-        }
-        if (!splitMorning.isEmpty()) {
+        if (!morning.isEmpty()) {
             AdhkarGroup g = new AdhkarGroup();
             g.heading = "أذكار الصباح والمساء";
             g.title = "أذكار الصباح";
-            g.entries = splitMorning;
+            g.entries = morning;
             d.adhkarGroups.add(g);
             g = new AdhkarGroup();
             g.title = "أذكار المساء";
-            g.entries = splitEvening;
-            d.adhkarGroups.add(g);
-        }
-        if (!both.isEmpty()) {
-            AdhkarGroup g = new AdhkarGroup();
-            g.heading = splitMorning.isEmpty() ? "أذكار الصباح والمساء" : "تقال في الصباح والمساء";
-            g.title = splitMorning.isEmpty() ? "أذكار الصباح والمساء" : "أذكار تقال في الصباح والمساء";
-            g.entries = both;
+            g.entries = evening;
             d.adhkarGroups.add(g);
         }
         // Which chapters are a du'a for someone else, and which are a du'a for oneself: read off
         // the book's own Arabic chapter title, plus a short list of chapters whose title names a
         // situation but whose du'a is said for another person (the deceased, a host, new parents).
-        // Both rules are written out in docs/SOURCES.md.
+        // Both rules are written out in docs/SOURCES.md. The "for someone else" chapters now sit
+        // inside التحصين with everything else, because that is the order he asked for.
         int[] forOthers = {4, 47, 49, 54, 55, 56, 57, 58, 59, 60, 71, 73, 78, 79, 86, 87, 89, 90,
                 91, 93, 100, 101, 112};
         Set<Integer> others = new java.util.HashSet<>();
         for (int n : forOthers) others.add(n);
-        List<AdhkarGroup> self = new ArrayList<>(), other = new ArrayList<>(), rest = new ArrayList<>();
+        List<AdhkarGroup> self = new ArrayList<>(), rest = new ArrayList<>();
         for (Map.Entry<Integer, List<Dhikr>> e : byChapter.entrySet()) {
             int n = e.getKey();
             if (n == 27) continue;
@@ -321,24 +322,27 @@ public class Data {
                     || t.contains("للمقيم") || t.contains("للمسافر") || t.contains("لصاحب")
                     || t.contains("لأهل") || t.contains("للكافر") || t.contains("للأولاد");
             boolean isDua = t.startsWith("دعاء") || t.startsWith("الدعاء") || t.startsWith("من أدعية");
-            if (namesAnother) other.add(g);
-            else if (isDua) self.add(g);
+            if (isDua && !namesAnother) self.add(g);
             else rest.add(g);
         }
         if (!self.isEmpty()) {
-            self.get(0).heading = "أدعية لنفسك";
+            self.get(0).heading = "الدعاء للنفس";
             d.adhkarGroups.addAll(self);
         }
-        if (!other.isEmpty()) {
-            other.get(0).heading = "دعاء لغيرك";
-            d.adhkarGroups.addAll(other);
-        }
         if (!rest.isEmpty()) {
-            rest.get(0).heading = "بقية الأبواب";
+            rest.get(0).heading = "التحصين";
             d.adhkarGroups.addAll(rest);
         }
 
-        JSONObject cal = new JSONObject(read(c, "calendar.json"));
+        // The occasions come from the bundled file unless a newer copy has been fetched from the
+        // published source; see CalendarSync. A copy that does not parse is ignored, so a bad
+        // download can never empty the screen.
+        JSONObject cal = null;
+        String live = CalendarSync.saved(c);
+        if (CalendarSync.usable(live)) {
+            try { cal = new JSONObject(live); d.calendarLive = true; } catch (Exception ignored) { }
+        }
+        if (cal == null) cal = new JSONObject(read(c, "calendar.json"));
         JSONArray occ = cal.getJSONArray("occurrences");
         for (int i = 0; i < occ.length(); i++) {
             JSONObject o = occ.getJSONObject(i);
@@ -358,6 +362,20 @@ public class Data {
             d.ishaAngle = calc.optDouble("isha_angle", 17.5);
         }
         return d;
+    }
+
+    /** Joins the Arabic of an array of source items, or "" when the source published none. */
+    private static String arabicOf(JSONArray arr) {
+        if (arr == null) return "";
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < arr.length(); i++) {
+            String a = arr.optJSONObject(i) == null ? "" : arr.optJSONObject(i).optString("arabic", "");
+            a = a == null ? "" : a.trim();
+            if (a.isEmpty()) continue;
+            if (b.length() > 0) b.append("\n\n");
+            b.append(a);
+        }
+        return b.toString();
     }
 
     private static int[] starts(JSONArray arr, Data d) {
