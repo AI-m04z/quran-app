@@ -49,6 +49,14 @@ public class Data {
         public String arabicMorning = "", arabicEvening = "";
         /** True when the book gives one wording and it is said at both times. */
         public boolean sharedWording = false;
+        /** The chain's narrator, the grade and the book it comes from, or empty when not verified. */
+        public String narrator = "", grade = "", gradeRef = "";
+        /** The virtue the hadith states, with its own reference, or empty when it states none. */
+        public String virtue = "", virtueRef = "";
+        /** Where the words come from when they are Qur'an rather than a hadith. */
+        public String origin = "";
+        /** The number of times it is said, as the source gives it. */
+        public int count = 1;
 
         public Dhikr withArabic(String a) {
             Dhikr k = new Dhikr();
@@ -57,6 +65,8 @@ public class Data {
             k.reference = reference; k.repeatText = repeatText; k.gradingNote = gradingNote;
             k.arabicMorning = arabicMorning; k.arabicEvening = arabicEvening;
             k.sharedWording = sharedWording;
+            k.narrator = narrator; k.grade = grade; k.gradeRef = gradeRef;
+            k.virtue = virtue; k.virtueRef = virtueRef; k.count = count; k.origin = origin;
             return k;
         }
     }
@@ -247,11 +257,44 @@ public class Data {
             }
             k.arabic = sb.toString();
             k.reference = o.optString("source_reference");
-            int r = o.optInt("repeat", 1);
-            k.repeatText = r > 1 ? ("التكرار: " + r + " مرات") : "";
+            k.count = o.optInt("repeat", 1);
+            k.repeatText = "";
             k.gradingNote = o.optString("grading_note");
             d.adhkar.add(k);
         }
+
+        // The verified takhrij: narrator, grade, virtue, and the decisions taken on the entries that
+        // did not hold up. Built by hand from two publishers per entry and written down in
+        // data/adhkar/takhrij-ch27.json; the app reads it and shows nothing it does not carry.
+        JSONObject takhrij = null;
+        try { takhrij = new JSONObject(read(c, "takhrij-ch27.json")); } catch (Exception ignored) { }
+        JSONObject takhrijEntries = takhrij == null ? null : takhrij.optJSONObject("entries");
+        List<Dhikr> keep = new ArrayList<>();
+        Set<String> eveningExcluded = new java.util.HashSet<>();
+        for (Dhikr k : d.adhkar) {
+            JSONObject t = takhrijEntries == null ? null : takhrijEntries.optJSONObject(String.valueOf(k.hisn));
+            if (t != null) {
+                if (t.optBoolean("excluded", false)) {
+                    d.adhkarExcluded++;
+                    continue;   // removed by the owner's decision: it did not verify
+                }
+                if (t.optBoolean("exclude_evening", false)) eveningExcluded.add(String.valueOf(k.hisn));
+                // A JSON null is not a missing field: optString would hand back the word "null"
+                // and the card would print it. Read every string through str() instead.
+                k.narrator = str(t, "narrator");
+                k.grade = str(t, "grade");
+                String book = str(t, "book"), num = str(t, "number");
+                k.gradeRef = book.isEmpty() ? "" : (book + (num.isEmpty() ? "" : " · " + num));
+                k.origin = str(t, "origin");
+                k.virtue = str(t, "virtue");
+                k.virtueRef = str(t, "virtue_ref");
+                if (t.has("count_override")) k.count = t.optInt("count_override", k.count);
+                String wording = str(t, "wording");
+                if (!wording.isEmpty()) { k.arabic = wording; k.arabicMorning = wording; k.arabicEvening = wording; }
+            }
+            keep.add(k);
+        }
+        d.adhkar = keep;
 
         // The order the reader asked for, in his own words: أذكار الصباح كاملة في قسم لوحدها،
         // وأذكار المساء كاملة في قسم لوحدها، والدعاء للنفس الأول وبعده التحصين. So: the whole
@@ -278,6 +321,7 @@ public class Data {
                 morning.add(mk);
                 // The book places one entry in the morning only, in its own instruction
                 // ("إذا أصبحَ"). It is not an evening dhikr, so it is not in the evening list.
+                if (eveningExcluded.contains(String.valueOf(k.hisn))) continue;
                 boolean morningOnly = !k.timing.isEmpty()
                         && plainArabic(k.timing).contains("اصبح")
                         && k.arabicEvening.equals(k.arabicMorning);
@@ -365,6 +409,13 @@ public class Data {
     }
 
     /** Joins the Arabic of an array of source items, or "" when the source published none. */
+    /** A string field, with a JSON null and a missing field both read as empty. */
+    private static String str(JSONObject o, String key) {
+        if (o == null || !o.has(key) || o.isNull(key)) return "";
+        String v = o.optString(key, "");
+        return "null".equals(v) ? "" : v;
+    }
+
     private static String arabicOf(JSONArray arr) {
         if (arr == null) return "";
         StringBuilder b = new StringBuilder();

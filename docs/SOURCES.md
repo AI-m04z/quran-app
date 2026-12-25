@@ -120,3 +120,21 @@ Checked 2026-12-11. Costs are listed as money; there is no paid source in this l
 (`raw.githubusercontent.com`)، وبيحفظ آخر نسخة مقبولة على الجهاز. الملف بيترفض لو مش ملف التقويم
 (مفيش مناسبات، أو مناسبة بلا اسم أو بلا تاريخ)، فالنسخة اللي جوه التطبيق بتفضل شغالة. التواريخ
 نفسها لسه محسوبة بأم القرى وموسومة «متوقع» لحد ما دار الإفتاء تعلن.
+
+## 0.5.4 — the takhrij of أذكار الصباح والمساء
+
+Every entry in chapter 27 was checked against two publishers: the Encyclopedia page for the
+hadith on dorar.net (which prints the muhaddith, the grade, the book and the number) and the
+hadith's own record on sunnah.com or the printed collection. The per-entry result is in
+`docs/research/ch27-isnad-status.md`; the machine-readable form the app reads is
+`data/adhkar/takhrij-ch27.json`.
+
+Pages used: dorar.net/h/Mk8kvN4p (78), /h/STB9QMQ4 (80), /h/OlXbDdU5 (83), /h/I5wiCmSV (92, 93),
+/h/3occ9IPS (90), /h/g1qjT5BF (88), /h/7zOUK5Uc (87), /h/Cacuci2m and /h/TyJiEbtu and
+/h/l6vOujM8 (81). Second sources: sunnah.com abudawud 5068, 5069, 5070, 5073, 5074, 5081, 5084,
+5090, 1503; bukhari 3293, 6307; tirmidhi 3388, 3390, 3392, 3437, 2623; muslim 34, 2692, 408;
+ibnmajah 925.
+
+hisnmuslim.com publishes the text, the repeat count and the audio, and no isnad and no grade; the
+API returns ID, ARABIC_TEXT, TRANSLATED, REPEAT and AUDIO only. It is the source of the wording
+and the order, never of the grading.

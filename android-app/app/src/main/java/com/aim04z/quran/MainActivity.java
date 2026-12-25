@@ -805,7 +805,7 @@ public class MainActivity extends Activity {
             {"التفسير ومعاني الكلمات", "قاعدة بيانات مركز تفسير للدراسات القرآنية، برخصة CC BY 4.0. يجب ذكر المصدر: Tafsir Center for Quranic Studies، مع رابط الرخصة. البيانات المستخدمة هنا: التفسير الميسّر ومعاني الكلمات."},
             {"التلاوة", "تلاوات من everyayah.com. الملفات الصوتية تُبث من مصدرها ولا تُضمَّن في التطبيق."},
             {"الأذكار", "من OpenDua v0.0.5 (Hisn al-Muslim edition)، برخصة CC BY 4.0 للبيانات والتلاوة. المطلوب ذكره: Data: OpenDua (opendua.org). Recitation: Muhammad Jumah for OpenDua. ولا تدّعي OpenDua حقوقًا في النص الديني نفسه. التحميل: https://opendua.org/downloads"},
-            {"ترقيم الأذكار ودرجاتها", "كل ذكر محفوظ في بيانات التطبيق برقمه في حصن المسلم (hisn_number) كما نشره المصدر، والرقم اللي على الكارت هو ترتيبه داخل الباب مش رقم الكتاب. أما الدرجة فالمصدر ما نشرش درجات، فالتطبيق ما بيعرضش أي درجة ولا بيخترعها، والأحاديث اللي بلا إسناد في المصدر موقوفة ومش داخلة التطبيق."},
+            {"ترقيم الأذكار ودرجاتها", "كل ذكر محفوظ في بيانات التطبيق برقمه في حصن المسلم (hisn_number) كما نشره المصدر، والرقم اللي على الكارت هو ترتيبه داخل الباب مش رقم الكتاب. والدرجة اللي على الكارت منقولة من مصدر نشرها باسمه ورقمه، ومتحقّق منها في ناشر تانٍ بنفس الرقم. والذكر اللي ما اتحققش من مصدرين مش داخل التطبيق خالص، وما فيش ذكر على الكارت من غير مرجع."},
         };
         for (String[] it : items) {
             TextView t = new TextView(this);
@@ -1940,6 +1940,17 @@ public class MainActivity extends Activity {
     /** The name of the section being opened, taken from the row the reader tapped. */
     private String sectionTitle = null;
 
+    /** One muted line on an adhkar card. */
+    private TextView line(String text, int color, boolean bold, int topDp) {
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, chromeSp(12));
+        t.setTextColor(color);
+        if (bold) t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setPadding(0, dp(topDp), 0, 0);
+        return t;
+    }
+
     private void showChapter(final List<Data.Dhikr> entries) {
         headerAllowed = true;
         highlightTab(1);
@@ -1982,45 +1993,35 @@ public class MainActivity extends Activity {
             body.setPadding(0, 0, 0, 0);
             card.addView(body);
 
-            // When it is said, in the source's own words, and only when the source says. No
-            // placeholder and no apology: an entry the source leaves silent simply has no line.
+            // The card, in the order he asked for: the du'a, how many times, when it is said, what
+            // it earns, who narrated it and with what grade, then the reference. Every line is
+            // printed only when the verified record carries it; nothing is written by the app and
+            // no line is left as a placeholder.
+            if (k.count > 1) {
+                card.addView(line("تُقال " + arabicNumber(k.count) + " مرة", GOLD, true, 8));
+            }
             if (k.timing != null && !k.timing.isEmpty()) {
-                TextView when = new TextView(this);
-                when.setText("وقت القول · " + k.timing);
-                when.setTextSize(TypedValue.COMPLEX_UNIT_SP, chromeSp(12));
-                when.setTextColor(MUTED);
-                when.setPadding(0, dp(9), 0, 0);
-                card.addView(when);
+                card.addView(line("وقت القول · " + k.timing, MUTED, false, 9));
             }
-
-            // The narration, where the source publishes one, exactly as published. Most entries
-            // have none, and those cards carry the du'a, the timing line and the reference only.
+            if (k.virtue != null && !k.virtue.isEmpty()) {
+                card.addView(line("فضله · " + k.virtue
+                        + (k.virtueRef.isEmpty() ? "" : "\n(" + k.virtueRef + ")"), MUTED, false, 9));
+            }
+            if (k.origin != null && !k.origin.isEmpty()) {
+                card.addView(line("المصدر · " + k.origin, MUTED, false, 9));
+            }
+            if (k.narrator != null && !k.narrator.isEmpty()) {
+                card.addView(line("الراوي · " + k.narrator, MUTED, false, 9));
+            }
+            if (k.grade != null && !k.grade.isEmpty()) {
+                card.addView(line("الدرجة · " + k.grade
+                        + (k.gradeRef.isEmpty() ? "" : " · " + k.gradeRef), MUTED, false, 6));
+            }
             if (k.narration != null && !k.narration.isEmpty()) {
-                TextView narr = new TextView(this);
-                narr.setText(k.narration);
-                narr.setTextSize(TypedValue.COMPLEX_UNIT_SP, chromeSp(12));
-                narr.setTextColor(MUTED);
-                narr.setPadding(0, dp(8), 0, 0);
-                card.addView(narr);
+                card.addView(line(k.narration, MUTED, false, 8));
             }
-
-            if (!k.repeatText.isEmpty()) {
-                TextView r = new TextView(this);
-                r.setText(k.repeatText);
-                r.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(13));
-                r.setTextColor(GOLD);
-                r.setTypeface(Typeface.DEFAULT_BOLD);
-                r.setPadding(0, dp(8), 0, 0);
-                card.addView(r);
-            }
-
             if (k.hisn > 0) {
-                TextView ref = new TextView(this);
-                ref.setText("حصن المسلم · رقم " + arabicNumber(k.hisn));
-                ref.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(12));
-                ref.setTextColor(MUTED);
-                ref.setPadding(0, dp(8), 0, 0);
-                card.addView(ref);
+                card.addView(line("حصن المسلم · رقم " + arabicNumber(k.hisn), MUTED, false, 8));
             }
 
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(

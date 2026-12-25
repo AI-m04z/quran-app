@@ -22,7 +22,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.List;
 
-/** Screenshots of the 0.5.3 build, one file per screen the reader asked to see. */
+/** Screenshots of the 0.5.4 build, one file per screen the reader asked to see. */
 @RunWith(RobolectricTestRunner.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = 34, qualifiers = "w411dp-h891dp-xxhdpi")
@@ -70,6 +70,35 @@ public class ShotsTest {
                 View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY));
         root.layout(0, 0, W, H);
         ShadowLooper.idleMainLooper();
+    }
+
+    /** Scroll the chapter view until the card that carries this line is at the top. */
+    private void scrollToCard(MainActivity a, String marker) {
+        android.widget.ScrollView sv = (android.widget.ScrollView) find(
+                a.getWindow().getDecorView(), android.widget.ScrollView.class);
+        if (sv == null || sv.getChildCount() == 0) return;
+        ViewGroup col = (ViewGroup) sv.getChildAt(0);
+        for (int i = 0; i < col.getChildCount(); i++) {
+            View card = col.getChildAt(i);
+            if (card instanceof ViewGroup && countText(card, marker) > 0) {
+                sv.scrollTo(0, Math.max(0, card.getTop() - 8));
+                ShadowLooper.idleMainLooper();
+                return;
+            }
+        }
+    }
+
+    private int countText(View v, String needle) {
+        if (v instanceof android.widget.TextView
+                && ((android.widget.TextView) v).getText() != null
+                && ((android.widget.TextView) v).getText().toString().contains(needle)) return 1;
+        if (v instanceof ViewGroup) {
+            int n = 0;
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) n += countText(g.getChildAt(i), needle);
+            return n;
+        }
+        return 0;
     }
 
     private void shot(MainActivity a, String name) throws Exception {
@@ -171,9 +200,19 @@ public class ShotsTest {
             shot(a, "05-adhkar-tahsin");
         }
 
-        // 6 the occasions screen
+        // 6 a card that carries the research: the count, the timing, the virtue with its reference,
+        //   the narrator, the grade with its book, and the reference. Entry 91 says it a hundred
+        //   times and the source states its virtue, so it is the fullest card in the chapter.
+        call(a, "buildAdhkar", new Class<?>[0]);
+        list = (ListView) find(a.getWindow().getDecorView(), ListView.class);
+        list.performItemClick(list.getChildAt(1), 1, list.getAdapter().getItemId(1));
+        ShadowLooper.idleMainLooper();
+        scrollToCard(a, "الراوي · أبو ذر");
+        shot(a, "06-adhkar-card-with-takhrij");
+
+        // 7 the occasions screen
         call(a, "showTab", new Class<?>[]{int.class}, 3);
-        shot(a, "06-occasions");
+        shot(a, "07-occasions");
 
         // 7 the sounds list, drawn on its own so the chips are readable
         Method m = MainActivity.class.getDeclaredMethod("adhanCard");
@@ -187,6 +226,6 @@ public class ShotsTest {
         Canvas c = new Canvas(bmp);
         c.drawColor(0xFFF6F1E7);
         card.draw(c);
-        write(bmp, "07-sounds-two-adhans-one-iqama");
+        write(bmp, "08-sounds-two-adhans-one-iqama");
     }
 }

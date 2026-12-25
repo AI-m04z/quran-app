@@ -41,6 +41,7 @@ public class AdhkarOrderTest {
 
     private static final int CHAPTER = 27;
     private static final int MORNING_ONLY = 95;
+    private static final int EVENING_WORDING_NOT_ESTABLISHED = 90;
 
     private MainActivity launch() throws Exception {
         Context app = RuntimeEnvironment.getApplication();
@@ -98,9 +99,10 @@ public class AdhkarOrderTest {
         List<Data.AdhkarGroup> g = groups(a);
         assertEquals("the morning list is first", "أذكار الصباح", g.get(0).title);
         assertEquals("under the book's own heading", "أذكار الصباح والمساء", g.get(0).heading);
-        assertEquals("it holds every entry of the chapter, none left out",
+        assertEquals("it holds every entry that verified, and only those",
                 chapterCount(a), g.get(0).entries.size());
-        assertTrue("and the chapter is not a short one", g.get(0).entries.size() >= 24);
+        assertEquals("21 in the morning list, after 80, 89 and 81 were removed as weak",
+                21, g.get(0).entries.size());
         for (Data.Dhikr k : g.get(0).entries) {
             assertEquals("only chapter 27 is in the morning list", CHAPTER, k.chapter);
             assertFalse("no card is empty: " + k.hisn, k.arabic.trim().isEmpty());
@@ -112,8 +114,8 @@ public class AdhkarOrderTest {
         MainActivity a = launch();
         List<Data.AdhkarGroup> g = groups(a);
         assertEquals("the evening list is second", "أذكار المساء", g.get(1).title);
-        assertEquals("every entry of the chapter except the one the book puts in the morning",
-                chapterCount(a) - 1, g.get(1).entries.size());
+        assertEquals("19 in the evening list: the morning-only entry, and 90 whose evening wording is not established",
+                19, g.get(1).entries.size());
         boolean sawMorningOnly = false;
         for (Data.Dhikr k : g.get(1).entries) {
             assertEquals("only chapter 27 is in the evening list", CHAPTER, k.chapter);
@@ -126,8 +128,10 @@ public class AdhkarOrderTest {
     public void theEntryWithItsOwnEveningWordingCarriesThatWording() throws Exception {
         MainActivity a = launch();
         List<Data.AdhkarGroup> g = groups(a);
-        // 77, 78, 80, 81, 89 and 90 publish a separate evening recitation in the source
-        int[] split = {77, 78, 80, 81, 89, 90};
+        // 77, 78 and 90 publish a separate evening recitation in the source. 80, 81 and 89 were
+        // removed for their grading, and 90's evening wording is the one that did not hold up, so
+        // only its morning half is offered and the pair is not a shared-wording pair.
+        int[] split = {77, 78};
         for (int hisn : split) {
             Data.Dhikr m = find(g.get(0).entries, hisn), e = find(g.get(1).entries, hisn);
             assertNotNull("entry " + hisn + " is in the morning list", m);
@@ -195,7 +199,8 @@ public class AdhkarOrderTest {
             Data.Dhikr k = null;
             for (Data.Dhikr x : d.adhkar) if (x.hisn == e.getKey()) { k = x; break; }
             assertNotNull(k);
-            int expected = (k.chapter == CHAPTER && k.hisn != MORNING_ONLY) ? 2 : 1;
+            int expected = (k.chapter == CHAPTER && k.hisn != MORNING_ONLY
+                    && k.hisn != EVENING_WORDING_NOT_ESTABLISHED) ? 2 : 1;
             assertEquals("entry " + e.getKey() + " (chapter " + k.chapter + ")",
                     expected, (int) e.getValue());
         }

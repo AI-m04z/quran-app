@@ -155,9 +155,9 @@ public class AdhkarFitTest {
         MainActivity a = launch();
         Data.AdhkarGroup morning = groups(a).get(0);
         assertEquals("أذكار الصباح", morning.title);
-        assertEquals("24 entries", 24, morning.entries.size());
+        assertEquals("21 entries, after 80, 89 and 81 were removed as weak", 21, morning.entries.size());
         call(a, "showChapter", new Class<?>[]{List.class}, morning.entries);
-        sectionFits(a, "أذكار الصباح", 24);
+        sectionFits(a, "أذكار الصباح", 21);
     }
 
     @Test
@@ -165,9 +165,48 @@ public class AdhkarFitTest {
         MainActivity a = launch();
         Data.AdhkarGroup evening = groups(a).get(1);
         assertEquals("أذكار المساء", evening.title);
-        assertEquals("23 entries", 23, evening.entries.size());
+        assertEquals("19 entries: no 95 (morning only), no 90 (evening wording not established)",
+                19, evening.entries.size());
         call(a, "showChapter", new Class<?>[]{List.class}, evening.entries);
-        sectionFits(a, "أذكار المساء", 23);
+        sectionFits(a, "أذكار المساء", 19);
+    }
+
+    /**
+     * The card must carry the research: how many times, when, the virtue with its reference, the
+     * narrator, the grade and the reference. And an entry that was removed must not appear at all.
+     */
+    @Test
+    public void aCardCarriesTheCountTheVirtueTheNarratorTheGradeAndTheReference() throws Exception {
+        MainActivity a = launch();
+        Data d = (Data) field(a, "data");
+        Data.Dhikr dhikr92 = null;
+        for (Data.Dhikr k : d.adhkar) if (k.hisn == 92) { dhikr92 = k; break; }
+        assertNotNull("entry 92 is in the book", dhikr92);
+        assertEquals("the count comes from the source", 10, dhikr92.count);
+        assertTrue("the narrator is recorded", dhikr92.narrator.contains("أبو هريرة"));
+        assertEquals("the grade is recorded", "صحيح", dhikr92.grade);
+        assertTrue("the grade carries its book", dhikr92.gradeRef.contains("البخاري"));
+        assertTrue("the virtue is recorded", dhikr92.virtue.contains("عدل عشر رقاب"));
+        assertTrue("the virtue carries its reference", dhikr92.virtueRef.contains("البخاري"));
+
+        // and it is on the screen, not just in the model
+        call(a, "showChapter", new Class<?>[]{List.class}, groups(a).get(0).entries);
+        layout(a);
+        View root = a.getWindow().getDecorView();
+        assertTrue("the count line", hasText(root, "تُقال"));
+        assertTrue("the narrator line", hasText(root, "الراوي · "));
+        assertTrue("the grade line", hasText(root, "الدرجة · "));
+        assertTrue("the reference", hasText(root, "حصن المسلم · رقم"));
+    }
+
+    @Test
+    public void theEntriesRemovedForTheirGradingAreGoneFromTheBook() throws Exception {
+        MainActivity a = launch();
+        Data d = (Data) field(a, "data");
+        for (Data.Dhikr k : d.adhkar) {
+            assertTrue("80 was removed as weak", k.hisn != 80);
+            assertTrue("89 was removed as weak", k.hisn != 89);
+        }
     }
 
     @Test
