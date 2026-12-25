@@ -868,7 +868,10 @@ public class MainActivity extends Activity {
         final int total = data.pageStart.length;
         page = Math.max(1, Math.min(total, p));
         prefs.edit().putInt("page", page).apply();
-        stopAudio();
+        // The recitation is not stopped here. A reader who starts a surah and then turns the page
+        // to follow it was losing the audio on the first turn; the page is where he is reading,
+        // not a reason to stop what he pressed play on. It stops when he leaves the reading
+        // surface, changes the reciter, or presses stop.
 
         // The bars sit above and below the page rather than on top of it, so the plate's own
         // printed header and footer are never covered. Hiding the bars lets the page fill the screen.
@@ -1008,7 +1011,6 @@ public class MainActivity extends Activity {
         if (data == null || pageView == null) return;
         int total = data.pageStart.length;
         int next = Math.max(1, Math.min(total, p));
-        if (next != page) stopAudio();
         page = next;
         prefs.edit().putInt("page", page).apply();
         loadInto(pageView, page);
@@ -1405,7 +1407,6 @@ public class MainActivity extends Activity {
         final int total = data.pageStart.length;
         page = Math.max(1, Math.min(total, p));
         prefs.edit().putInt("page", page).apply();
-        stopAudio();
 
         int from = data.pageStart[page - 1];
         int to = page < total ? data.pageStart[page] - 1 : data.ayahTotal;

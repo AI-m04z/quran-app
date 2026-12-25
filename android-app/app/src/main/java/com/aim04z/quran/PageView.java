@@ -522,7 +522,11 @@ public class PageView extends View {
             // the reader saw when swiping right and left again and again. Finish the turn that was
             // already committed, then begin clean.
             if (animating) settleTurnNow();
-            if (mode == MODE_PAGE) clearPaging();
+            // Every gesture starts clean, whichever mode the last one ended in. This used to clear
+            // only a page turn, so a gesture that panned (a vertical drag, or a drag while zoomed
+            // in) left the view in MODE_PAN and every later sideways swipe panned too: the page
+            // stopped turning until it was reloaded. That is the "الصفحات لسه فيها مشاكل" report.
+            clearPaging();
             dragging = false;
             downX = e.getX();
             downY = e.getY();
@@ -547,6 +551,7 @@ public class PageView extends View {
                 }
             } else {
                 settle();
+                mode = MODE_NONE;
             }
             if (velocity != null) { velocity.recycle(); velocity = null; }
         }

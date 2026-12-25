@@ -197,4 +197,42 @@ public class RecitationTest {
         c.getSharedPreferences("quran", android.content.Context.MODE_PRIVATE)
                 .edit().putString("reciter", "Alafasy_128kbps").commit();
     }
+
+    /**
+     * His report, voice 256253363: "بشغّل التلاوة، بتشتغل شوية، وأول ما أروح للآية اللي بعدها
+     * بتقف". Turning the page while a recitation is playing used to stop it: every page change
+     * went through a stopAudio() call, in both the printed plate and the text page.
+     */
+    @Test
+    public void turningThePageDoesNotStopTheRecitation() throws Exception {
+        MainActivity a = launch();
+        Data data = (Data) field(a, "data");
+        Data.Surah s = data.surahs.get(1);      // Al-Baqara
+        Data.Ayah ay = s.ayahs.get(19);         // ayah 20
+        ShadowMediaPlayer.addMediaInfo(DataSource.toDataSource(Data.audioUrl(s.number, ay.number)),
+                new ShadowMediaPlayer.MediaInfo(4000, 0));
+
+        call(a, "play", new Class<?>[]{Data.Surah.class, Data.Ayah.class}, s, ay);
+        Recitation r = (Recitation) field(a, "recitation");
+        assertTrue("playing", r.isActive());
+
+        // the reader turns the page to follow the recitation on the printed plate
+        int before = intField(a, "page");
+        call(a, "showPage", new Class<?>[]{int.class}, before + 1);
+        layout(a);
+        assertEquals("the page did turn", before + 1, intField(a, "page"));
+        assertTrue("the recitation survives the page turn", r.isActive());
+        assertEquals("and it is still the ayah he started", 20, r.ayah());
+
+        // and the text page, which is a different screen build
+        call(a, "showTextPage", new Class<?>[]{int.class}, before + 2);
+        layout(a);
+        assertTrue("the recitation survives the text page too", r.isActive());
+        assertEquals("still the same ayah", 20, r.ayah());
+        r.stop();
+    }
+
+    private int intField(MainActivity a, String name) throws Exception {
+        return (Integer) field(a, name);
+    }
 }
