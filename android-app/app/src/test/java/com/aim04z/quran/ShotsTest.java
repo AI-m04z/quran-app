@@ -72,6 +72,17 @@ public class ShotsTest {
         ShadowLooper.idleMainLooper();
     }
 
+    /** Draw one section the way its row draws it, with its own heading. */
+    private void openSection(MainActivity a, String heading, String shotName) throws Exception {
+        Data.AdhkarGroup g = groupWithHeading(a, heading);
+        if (g == null) throw new IllegalStateException("no section " + heading);
+        Field t = MainActivity.class.getDeclaredField("sectionTitle");
+        t.setAccessible(true);
+        t.set(a, heading);
+        call(a, "showChapter", new Class<?>[]{List.class}, g.entries);
+        shot(a, shotName);
+    }
+
     /** Scroll the chapter view until the card that carries this line is at the top. */
     private void scrollToCard(MainActivity a, String marker) {
         android.widget.ScrollView sv = (android.widget.ScrollView) find(
@@ -178,27 +189,12 @@ public class ShotsTest {
         ShadowLooper.idleMainLooper();
         shot(a, "03-adhkar-morning-card");
 
-        // 4 a card from الدعاء للنفس
-        Data.AdhkarGroup self = groupWithHeading(a, "الدعاء للنفس");
-        if (self != null) {
-            call(a, "buildAdhkar", new Class<?>[0]);
-            list = (ListView) find(a.getWindow().getDecorView(), ListView.class);
-            int row = rowUnderHeading(a, "الدعاء للنفس");
-            list.performItemClick(null, row, list.getAdapter().getItemId(row));
-            ShadowLooper.idleMainLooper();
-            shot(a, "04-adhkar-self-card");
-        }
+        // 4 a card from الدعاء للنفس, drawn through the same method the row calls so the shot can
+        //   never land on a neighbouring section
+        openSection(a, "الدعاء للنفس", "04-adhkar-self-card");
 
         // 5 التحصين
-        Data.AdhkarGroup tahsin = groupWithHeading(a, "التحصين");
-        if (tahsin != null) {
-            call(a, "buildAdhkar", new Class<?>[0]);
-            list = (ListView) find(a.getWindow().getDecorView(), ListView.class);
-            int row = rowUnderHeading(a, "التحصين");
-            list.performItemClick(null, row, list.getAdapter().getItemId(row));
-            ShadowLooper.idleMainLooper();
-            shot(a, "05-adhkar-tahsin");
-        }
+        openSection(a, "التحصين", "05-adhkar-tahsin");
 
         // 6 a card that carries the research: the count, the timing, the virtue with its reference,
         //   the narrator, the grade with its book, and the reference. Entry 91 says it a hundred
