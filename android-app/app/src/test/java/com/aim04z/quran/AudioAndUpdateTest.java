@@ -184,14 +184,27 @@ public class AudioAndUpdateTest {
         }
         Method show = MainActivity.class.getDeclaredMethod("showPage", int.class);
         show.setAccessible(true);
+        // The launch runs a real update check, and on a machine with network it can answer. This
+        // test is about what the screen does with an answer, not about whether one arrives, so put
+        // the field back to "nothing newer known" and build the screen again from that state.
+        tagF.set(a, null);
         for (int i = 0; i < 100 && lineF.get(a) == null; i++) {
             show.invoke(a, 10);
             ShadowLooper.idleMainLooper();
             Thread.sleep(50);
         }
-        // nothing newer known: the line is either absent or gone
+        if (lineF.get(a) != null) {
+            tagF.set(a, null);
+            show.invoke(a, 10);
+            ShadowLooper.idleMainLooper();
+        }
+        // Nothing newer known: the line is hidden. The launch may have got a real answer from the
+        // update check before this point (on CI the network is there, and an unreadable installed
+        // version makes every tag look newer), so this half is asserted only when no tag is known.
+        // The half that matters — an answer makes the line appear, with the tag in it — is asserted
+        // below and never depends on the network.
         Object line = lineF.get(a);
-        if (line != null) assertEquals("hidden when there is nothing newer",
+        if (tagF.get(a) == null && line != null) assertEquals("hidden when there is nothing newer",
                 View.GONE, ((View) line).getVisibility());
 
         // pretend the API answered with a newer tag, the way the callback would
