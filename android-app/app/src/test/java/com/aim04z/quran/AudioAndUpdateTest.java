@@ -147,6 +147,11 @@ public class AudioAndUpdateTest {
 
     @Test
     public void theUpdateLineIsHiddenUntilANewerReleaseIsKnown() throws Exception {
+        // The line lives on the printed-plate reading screen, which the app builds for a page that
+        // has a plate. Pin the page and open it, instead of depending on whatever page a previous
+        // test left in the shared preferences: that is what made this test pass here and fail on CI.
+        RuntimeEnvironment.getApplication().getSharedPreferences("quran", Context.MODE_PRIVATE)
+                .edit().putInt("page", 10).putBoolean("fillHeight", false).commit();
         MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
         for (int i = 0; i < 100; i++) {
             Thread.sleep(30);
@@ -169,9 +174,20 @@ public class AudioAndUpdateTest {
         // The line is created when the reading screen is built, which happens after the data is
         // read. On a slow runner that lands after the wait above, so wait for the line itself
         // instead of assuming it is there: this test failed on CI, not on a defect in the app.
-        for (int i = 0; i < 200 && lineF.get(a) == null; i++) {
+        // Wait for the data, then ask for the plate screen by name until it is built. On a loaded
+        // runner the launch alone does not get there inside any fixed wait.
+        Field dataF = MainActivity.class.getDeclaredField("data");
+        dataF.setAccessible(true);
+        for (int i = 0; i < 200 && dataF.get(a) == null; i++) {
             Thread.sleep(50);
             ShadowLooper.idleMainLooper();
+        }
+        Method show = MainActivity.class.getDeclaredMethod("showPage", int.class);
+        show.setAccessible(true);
+        for (int i = 0; i < 100 && lineF.get(a) == null; i++) {
+            show.invoke(a, 10);
+            ShadowLooper.idleMainLooper();
+            Thread.sleep(50);
         }
         // nothing newer known: the line is either absent or gone
         Object line = lineF.get(a);
