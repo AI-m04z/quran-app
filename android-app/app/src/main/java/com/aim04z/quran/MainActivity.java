@@ -438,6 +438,11 @@ public class MainActivity extends Activity {
         pendingTab = i;
         tab = i;
         highlightTab(i);
+        // The player bar lives inside the content the tab owns, so leaving the reading screen takes
+        // the controls off screen while the recitation keeps playing: audio with no visible way to
+        // pause or stop it. Reading is not a background player, so leaving the tab ends it, the
+        // same way opening the index does. Turning a page does not, which is what he asked for.
+        if (i != 0) stopAudio();
         content.removeAllViews();
         stopTicking();
         if (i == 0) buildRead();
