@@ -166,6 +166,13 @@ public class AudioAndUpdateTest {
         tagF.setAccessible(true);
         Field lineF = MainActivity.class.getDeclaredField("updateLine");
         lineF.setAccessible(true);
+        // The line is created when the reading screen is built, which happens after the data is
+        // read. On a slow runner that lands after the wait above, so wait for the line itself
+        // instead of assuming it is there: this test failed on CI, not on a defect in the app.
+        for (int i = 0; i < 200 && lineF.get(a) == null; i++) {
+            Thread.sleep(50);
+            ShadowLooper.idleMainLooper();
+        }
         // nothing newer known: the line is either absent or gone
         Object line = lineF.get(a);
         if (line != null) assertEquals("hidden when there is nothing newer",
