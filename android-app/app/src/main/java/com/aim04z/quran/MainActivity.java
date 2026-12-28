@@ -1046,12 +1046,17 @@ public class MainActivity extends Activity {
     private String newerTag = null;
     private TextView updateLine;
 
-    /** The version installed, read from the package, so no build flag is needed. */
+    /**
+     * The version installed, read from the package, so no build flag is needed. Null when it cannot
+     * be read: a fallback of "0" makes every release look newer than the installed build, so the
+     * newest build would offer an update to itself.
+     */
     private String installedVersion() {
         try {
-            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            String v = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            return (v == null || v.trim().isEmpty()) ? null : v;
         } catch (Exception e) {
-            return "0";
+            return null;
         }
     }
 
@@ -1085,6 +1090,8 @@ public class MainActivity extends Activity {
 
     private void checkForUpdate() {
         final String installed = installedVersion();
+        // Nothing to compare against: say nothing rather than guess.
+        if (installed == null) return;
         UpdateCheck.check(this, installed, this::offerUpdate);
     }
     /** The reading surface, built once and reused for every page turn. */

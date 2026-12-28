@@ -143,6 +143,8 @@ public class AudioAndUpdateTest {
         assertNull("the same tag is not offered", UpdateCheck.newerTag("v0.5.2", "0.5.2"));
         assertNull("an older tag is not offered", UpdateCheck.newerTag("v0.5.1", "0.5.2"));
         assertNull("no answer means no line", UpdateCheck.newerTag(null, "0.5.2"));
+        assertNull("an unreadable installed version offers nothing",
+                UpdateCheck.newerTag("v0.5.6", null));
     }
 
     @Test
