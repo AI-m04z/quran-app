@@ -1,5 +1,33 @@
 plugins { id 'com.android.application' }
 
+// The version of a build comes from the tag, never from a number typed in this file. The release
+// workflow passes -PversionName=<tag without the v>, and the version code is derived from that name,
+// so it always increases with the version and two releases can never carry the same code. A local
+// build without the property falls back to version.properties, which is only there so a debug build
+// has something sane to report.
+//
+// This exists because 0.5.4 through 0.5.7 all shipped as versionName 0.5.4 / versionCode 6: the
+// number in this file was edited for each release but never made it into the tagged tree, so every
+// one of those builds reported itself as 0.5.4 and offered its reader an update to a version he was
+// already on.
+def versionFile = file('version.properties')
+def versionProps = new Properties()
+if (versionFile.isFile()) versionFile.withInputStream { versionProps.load(it) }
+def rawVersion = (project.findProperty('versionName')
+        ?: System.getenv('VERSION_NAME')
+        ?: versionProps.getProperty('versionName')
+        ?: '0.0.0').toString()
+def versionNameBare = rawVersion.trim().replaceFirst(/^[vV]/, '')
+def versionParts = versionNameBare.tokenize('.').collect { part ->
+    def m = (part =~ /^\d+/)
+    m.find() ? m.group().toInteger() : 0
+}
+while (versionParts.size() < 3) versionParts << 0
+def versionCodeFromName = versionParts[0] * 10000 + versionParts[1] * 100 + versionParts[2]
+def versionCodeValue = (project.findProperty('versionCode')
+        ?: System.getenv('VERSION_CODE')
+        ?: versionCodeFromName).toString().toInteger()
+
 android {
     namespace 'com.aim04z.quran'
     compileSdk 35
@@ -8,8 +36,8 @@ android {
         applicationId 'com.aim04z.quran'
         minSdk 24
         targetSdk 35
-        versionCode 6
-        versionName '0.5.4'
+        versionCode versionCodeValue
+        versionName versionNameBare
     }
     // The release key is not in this repository and never will be. It is read from a properties
     // file outside the tree; without it the release build falls back to the debug key, which is
