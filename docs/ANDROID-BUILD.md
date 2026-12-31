@@ -69,3 +69,15 @@ by an agent. The copy under `/workspace/keys/` was this agent's own and is not s
 agents, so the repository secrets are the durable copy: with them armed, a release needs nothing
 local. If the secrets are ever removed, a run of the workflow fails at the keystore step, which is
 intended: a release signed with the debug key cannot be installed over a previous build.
+
+## The release key and its offline backup
+
+The signing key is what makes every future build installable over the one already on a phone. It
+exists in exactly two places: as four repository secrets (`QURAN_KEYSTORE_B64`, `QURAN_STORE_PASSWORD`,
+`QURAN_KEY_ALIAS`, `QURAN_KEY_PASSWORD`), and — once someone runs it — as a one-day artifact from
+`.github/workflows/keystore-backup.yml` (Actions → keystore-backup → Run workflow). GitHub never
+returns secret values, so that artifact is the only way to get a copy out.
+
+**The copy belongs offline, with the owner of the app, not in this repository, not in a chat, not on
+a machine that can be rebuilt.** If the secrets are lost and no offline copy exists, no future
+release can update an installed app, and a reinstall under a new key loses the reader's data.
