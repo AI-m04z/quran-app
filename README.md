@@ -6,6 +6,20 @@ The app is in `android-app/`. The data it reads, and the scripts that build and 
 
 One rule governs the whole repository: **no religious text is typed by hand or generated.** Every Arabic string in `data/` was copied from a named publisher, and `scripts/verify_data.py` re-checks the numbers on demand.
 
+## Screenshots
+
+Taken from the app itself, at a phone's size (1080 × 2340).
+
+| | |
+| --- | --- |
+| ![reading screen](docs/screenshots/01-reading.png) | ![adhkar](docs/screenshots/02-adhkar.png) |
+| **المصحف** — the Madinah mushaf page by page, with the reader's own zoom and a player bar for the recitation. | **الأذكار** — أذكار الصباح والمساء with the count, the timing, the virtue, the narrator, the grade and the reference on every card. |
+| ![prayer times](docs/screenshots/03-prayer.png) | ![settings](docs/screenshots/04-settings.png) |
+| **الصلاة** — today's times for the reader's own place, the qibla, and the adhan he chooses. | **الإعدادات** — the reciter, the adhan sounds, the page size, the text size and the theme. |
+
+**Installing it:** [docs/INSTALL.md](docs/INSTALL.md) walks through it in Arabic, including the
+warning Android shows and what to do about it.
+
 ## What is here
 
 | Path | What it is |

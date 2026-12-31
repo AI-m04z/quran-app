@@ -651,7 +651,9 @@ public class MainActivity extends Activity {
     public void buildAbout() {
         screen = SCREEN_ABOUT;
         headerAllowed = true;
-        highlightTab(3);
+        // Settings belongs to the reading screen, which is where it is opened from. Highlighting
+        // المناسبات here made the tab bar claim a screen that was not on the phone.
+        highlightTab(0);
         ScrollView sv = new ScrollView(this);
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
