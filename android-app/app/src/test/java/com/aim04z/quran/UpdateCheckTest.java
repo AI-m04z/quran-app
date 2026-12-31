@@ -90,15 +90,18 @@ public class UpdateCheckTest {
     }
 
     /**
-     * The case that matters on a phone: the feed says v0.5.9, the reader is on 0.5.9 or on 0.5.8.
-     * The tag is the one the live releases API answers with today.
+     * The case that matters on a phone, with the tag the releases API answers with today (v0.5.10):
+     * the reader on that version is not told about it, and the reader one version behind is.
      */
     @Test
     public void theLiveTagNeitherNagsTheNewestBuildNorHidesFromAnOlderOne() {
-        assertNull("a phone already on 0.5.9 is not offered 0.5.9", UpdateCheck.newerTag("v0.5.9", "0.5.9"));
-        assertEquals("a phone on 0.5.8 is offered 0.5.9", "v0.5.9", UpdateCheck.newerTag("v0.5.9", "0.5.8"));
-        assertEquals("and one on 0.5.7 is too", "v0.5.9", UpdateCheck.newerTag("v0.5.9", "0.5.7"));
-        assertNull("a build ahead of the feed is left alone", UpdateCheck.newerTag("v0.5.9", "0.5.10"));
+        assertNull("a phone already on 0.5.10 is not offered 0.5.10",
+                UpdateCheck.newerTag("v0.5.10", "0.5.10"));
+        assertEquals("a phone on 0.5.9 is offered 0.5.10", "v0.5.10",
+                UpdateCheck.newerTag("v0.5.10", "0.5.9"));
+        assertEquals("and one on 0.5.8 is too", "v0.5.10", UpdateCheck.newerTag("v0.5.10", "0.5.8"));
+        assertNull("a build ahead of the feed is left alone",
+                UpdateCheck.newerTag("v0.5.10", "0.5.11"));
     }
 
     @Test

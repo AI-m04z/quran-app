@@ -21,9 +21,10 @@ download was measured and rejected: see `docs/PLATE-SIZE.md`.
 
 ## The update notice
 
-Verified against the live release feed, which now answers `v0.5.9`:
+Verified against the live release feed, which answers `v0.5.10` now that this release exists:
 
-- a phone on 0.5.9 is offered nothing (`newerTag("v0.5.9", "0.5.9")` is null),
-- a phone on 0.5.8 is offered `v0.5.9`.
+- a phone on 0.5.10 is offered nothing (`newerTag("v0.5.10", "0.5.10")` is null),
+- a phone on 0.5.9 is offered `v0.5.10`, and so is one on 0.5.8,
+- a build ahead of the feed is left alone.
 
 Both are in `UpdateCheckTest`, and the arithmetic behind them is pinned there too.
