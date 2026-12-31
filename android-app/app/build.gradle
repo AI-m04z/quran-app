@@ -14,17 +14,21 @@ plugins { id 'com.android.application' }
 // releases cannot carry the same code.
 def gitTagAtHead = {
     try {
+        // Not redirectErrorStream: with the streams merged, git's "no tag exactly matches" message
+        // arrives as if it were the tag, and the build stamps itself with that sentence. That is
+        // exactly what happened the first time this was written.
         def p = new ProcessBuilder('git', 'describe', '--tags', '--exact-match', 'HEAD')
-                .directory(rootDir).redirectErrorStream(true).start()
+                .directory(rootDir).start()
         def out = p.inputStream.text.trim()
-        p.waitFor()
-        return out ? out : null
+        p.errorStream.text          // drained, not read
+        if (p.waitFor() != 0) return null
+        return (out ==~ /^[vV]?\d+(\.\d+)*$/) ? out : null
     } catch (Exception ignored) {
         return null
     }
 }
 def versionProps = new Properties()
-def versionFile = file('version.properties')
+def versionFile = new File(rootDir, 'version.properties')   // android-app/version.properties
 if (versionFile.isFile()) versionFile.withInputStream { versionProps.load(it) }
 def rawVersion = (project.findProperty('versionName')
         ?: System.getenv('GITHUB_REF_NAME')
@@ -32,6 +36,10 @@ def rawVersion = (project.findProperty('versionName')
         ?: versionProps.getProperty('versionName')
         ?: '0.0.0').toString()
 def versionNameBare = rawVersion.trim().replaceFirst(/^[vV]/, '')
+if (!(versionNameBare ==~ /\d+(\.\d+)*/)) {
+    // A release stamped with anything else would be a build that cannot say what it is.
+    throw new GradleException("no usable version name for this build: '" + rawVersion + "'")
+}
 def versionParts = versionNameBare.tokenize('.').collect { part ->
     def m = (part =~ /^\d+/)
     m.find() ? m.group().toInteger() : 0
