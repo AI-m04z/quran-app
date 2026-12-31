@@ -64,9 +64,23 @@ public class UpdateCheck {
         }
     }
 
+    /**
+     * True when a version string is something to compare against. An unknown installed version must
+     * never be read as "0": zero is older than every release, so the newest build would offer its
+     * reader an update to the version he is already on. That mistake has shipped twice.
+     */
+    public static boolean known(String version) {
+        if (version == null) return false;
+        String bare = version.trim().replaceFirst("^[vV]", "");
+        if (bare.isEmpty()) return false;
+        // "0" is not a release number, it is what a version reads as when it could not be read.
+        // Treating it as a real version is exactly the mistake that shipped twice.
+        return !bare.matches("0+(\\.0+)*");
+    }
+
     /** The newer tag to offer, or null when the installed version is the latest (or ahead). */
     public static String newerTag(String latestTag, String installed) {
-        if (latestTag == null || installed == null) return null;
+        if (!known(latestTag) || !known(installed)) return null;
         return compare(latestTag, installed) > 0 ? latestTag : null;
     }
 
@@ -100,6 +114,7 @@ public class UpdateCheck {
      * when there is nothing newer or nothing to read.
      */
     public static void check(Context c, String installed, Consumer<String> onNewer) {
+        if (!known(installed)) return;   // nothing to compare against, so nothing to say
         final Context app = c.getApplicationContext();
         new Thread(() -> {
             String tag = fetchLatestTag();

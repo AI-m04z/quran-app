@@ -1091,7 +1091,7 @@ public class MainActivity extends Activity {
     private void checkForUpdate() {
         final String installed = installedVersion();
         // Nothing to compare against: say nothing rather than guess.
-        if (installed == null) return;
+        if (!UpdateCheck.known(installed)) return;
         UpdateCheck.check(this, installed, this::offerUpdate);
     }
     /** The reading surface, built once and reused for every page turn. */

@@ -70,6 +70,40 @@ public class Recitation {
         if (n != null) play(n[0], n[1]);
     }
 
+    /** Which copy the last play used: "cache", "bundle" or "network". For the tests, and for logs. */
+    private String sourceKind = "";
+
+    public String sourceKind() { return sourceKind; }
+
+    /** The ayahs the app carries inside itself, so they play with no network at all. */
+    public static String bundledAsset(int surah, int ayah, String reciter) {
+        return String.format(Locale.US, "recitation/%s/%03d%03d.mp3", reciter, surah, ayah);
+    }
+
+    /** True when this ayah ships with the app. */
+    public static boolean isBundled(Context c, int surah, int ayah, String reciter) {
+        try (java.io.InputStream in = c.getAssets().open(bundledAsset(surah, ayah, reciter))) {
+            return in.read() >= 0;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** Copies a bundled ayah into the cache once, so it plays like any other ayah afterwards. */
+    private boolean copyFromAssets(int surah, int ayah, File to) {
+        String asset = bundledAsset(surah, ayah, reciter());
+        File part = new File(to.getPath() + ".part");
+        try (InputStream in = ctx.getAssets().open(asset);
+             FileOutputStream out = new FileOutputStream(part)) {
+            byte[] buf = new byte[65536];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            if (part.length() > 1024 && part.renameTo(to)) return true;
+        } catch (Exception ignored) { }
+        if (part.isFile()) part.delete();
+        return false;
+    }
+
     /** Where the copy of one ayah lives once it has been played. */
     public static File cacheFile(Context c, int surah, int ayah) {
         return cacheFile(c, surah, ayah, "Alafasy_128kbps");
@@ -126,8 +160,15 @@ public class Recitation {
             File cached = cacheFile(ctx, surah, ayah, reciter());
             if (cached.isFile() && cached.length() > 1024) {
                 player.setDataSource(cached.getPath());
+                sourceKind = "cache";
+            } else if (copyFromAssets(surah, ayah, cached)) {
+                // Al-Fatiha ships inside the app: it plays with no network, and it is there on the
+                // first launch rather than after a download.
+                player.setDataSource(cached.getPath());
+                sourceKind = "bundle";
             } else {
                 player.setDataSource(url);
+                sourceKind = "network";
                 copyInBackground(url, cached);
             }
             loading = true;
