@@ -15,16 +15,17 @@ this one. Both had to go.
 
 ## What it does now
 
-- `release.yml` reads the version from the tag once, at the top: `VERSION=${TAG#v}`.
-- The release build is stamped with `-PversionName="$VERSION"`.
-- `build.gradle` takes `versionName` from that property (or `VERSION_NAME`, or `version.properties`
-  for a local build) and derives `versionCode` from it: `major * 10000 + minor * 100 + patch`. So
-  0.5.8 is 508, 0.5.9 is 509, 0.6.0 is 600, and the code cannot go backwards while the version goes
-  forward. Two releases can no longer carry the same number.
-- A new step, "Prove the APK carries this release's number", runs `aapt2 dump badging` on the file
-  that is about to be uploaded and fails the job unless it reports the tag's versionName and the
-  expected versionCode. The build log is not evidence; the APK's own manifest is. The publish step
-  runs after it, so a misnumbered build cannot reach the release page.
+- `build.gradle` takes the version from, in order: `-PversionName=<name>`, `GITHUB_REF_NAME` (which
+  is the tag on a tag build), `git describe --tags --exact-match HEAD`, and `version.properties` for
+  a local build. Nothing is typed by hand for a release.
+- `versionCode` is derived from the name: `major * 10000 + minor * 100 + patch`. So 0.5.8 is 508,
+  0.5.9 is 509, 0.6.0 is 600. It cannot go backwards while the version goes forwards, and two
+  releases can no longer carry the same code.
+- A new Gradle task, `verifyReleaseVersion`, runs at the end of every `assembleRelease`. It runs
+  `aapt2 dump badging` on the APK that was just built and fails the build unless the file reports
+  the version name and code the build was stamped with. The build log is not evidence; the APK's own
+  manifest is. The workflow's upload step runs after that build, so a misnumbered APK cannot reach
+  the release page.
 
 ## Verified
 

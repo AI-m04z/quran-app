@@ -29,12 +29,7 @@ jobs:
           ref: ${{ inputs.tag || github.ref }}
 
       - name: Which tag this is
-        run: |
-          TAG="${{ inputs.tag || github.ref_name }}"
-          echo "TAG=$TAG" >> "$GITHUB_ENV"
-          # The version the build stamps comes from the tag and nowhere else.
-          echo "VERSION=${TAG#v}" >> "$GITHUB_ENV"
-          echo "building ${TAG}"
+        run: echo "TAG=${{ inputs.tag || github.ref_name }}" >> "$GITHUB_ENV"
 
       - name: JDK 17
         uses: actions/setup-java@v4
@@ -85,36 +80,17 @@ jobs:
           QURAN_KEYSTORE_PROPERTIES: ${{ runner.temp }}/keystore.properties
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease --console=plain -PversionName="$VERSION"
+          ./gradlew assembleRelease --console=plain
 
       - name: Name it, and record its hash
         run: |
           cd app/build/outputs/apk/release
           # the same asset names the local builds use: quran-app-0.5.2.apk, no leading v
+          VERSION="${TAG#v}"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           cp app-release.apk "quran-app-${VERSION}.apk"
           sha256sum "quran-app-${VERSION}.apk" > "quran-app-${VERSION}.apk.sha256"
           cat "quran-app-${VERSION}.apk.sha256"
-
-      # The build log is not evidence: the APK's own manifest is. This reads the version out of the
-      # file that is about to be published and fails the job if it is not the tag's version, which
-      # is what 0.5.4 through 0.5.7 shipped without anyone noticing.
-      - name: Prove the APK carries this release's number
-        run: |
-          APK="app/build/outputs/apk/release/quran-app-${VERSION}.apk"
-          AAPT=$(ls -d "$ANDROID_HOME"/build-tools/*/aapt2 2>/dev/null | head -1)
-          echo "aapt2: $AAPT"
-          BADGING=$("$AAPT" dump badging "$APK" | head -1)
-          echo "$BADGING"
-          MAJOR=$(echo "$VERSION" | cut -d. -f1)
-          MINOR=$(echo "$VERSION" | cut -d. -f2)
-          PATCH=$(echo "$VERSION" | cut -d. -f3)
-          EXPECTED=$((10#$MAJOR * 10000 + 10#$MINOR * 100 + 10#$PATCH))
-          echo "expected versionName ${VERSION}, versionCode ${EXPECTED}"
-          echo "$BADGING" | grep -q "versionName='${VERSION}'" \
-            || { echo "::error::the APK does not report versionName ${VERSION}"; exit 1; }
-          echo "$BADGING" | grep -q "versionCode='${EXPECTED}'" \
-            || { echo "::error::the APK does not report versionCode ${EXPECTED}"; exit 1; }
-          echo "the APK reports ${VERSION} (${EXPECTED})"
 
       - name: Put it on the release page
         uses: softprops/action-gh-release@v2
